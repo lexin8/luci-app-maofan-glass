@@ -3,7 +3,7 @@ import * as fs from 'fs';
 
 const TAP_LIVE_PATH = '/tmp/maofan-url-tap.json';
 const TAP_STALE_SEC = 15;
-const TAP_ENGINE = '用户态抓包 · HTTP Host / TLS SNI';
+const TAP_ENGINE = '用户态抓包 · HTTP Host / TLS SNI / 设备指纹';
 
 function read_file(path) {
 	try { return fs.readfile(path) ?? ''; } catch (e) { return ''; }
@@ -24,7 +24,8 @@ function empty_live(now, running) {
 		running: running ? 1 : 0,
 		interface: '',
 		total_connections: 0,
-		hosts: []
+		hosts: [],
+		clients: []
 	};
 }
 
@@ -64,6 +65,22 @@ function collect_live_urls() {
 			macs: macs
 		});
 	}
+	let clients = [];
+	for (let c in (raw.clients ?? [])) {
+		if (!c || !c.mac)
+			continue;
+		push(clients, {
+			mac: lc(trim('' + c.mac)),
+			hostname: c.hostname ?? '',
+			vendor: c.vendor ?? '',
+			model: c.model ?? '',
+			os: c.os ?? '',
+			ua: c.ua ?? '',
+			sources: +c.sources || 0,
+			first: +c.first || 0,
+			last: +c.last || 0
+		});
+	}
 	return {
 		time: +raw.time || now,
 		source: 'tap',
@@ -72,7 +89,8 @@ function collect_live_urls() {
 		running: fresh ? 1 : 0,
 		interface: raw.interface ?? '',
 		total_connections: +raw.total_connections || 0,
-		hosts: hosts
+		hosts: hosts,
+		clients: clients
 	};
 }
 

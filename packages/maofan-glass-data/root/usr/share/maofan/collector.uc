@@ -770,37 +770,48 @@ function url_noise_host(host) {
 	return false;
 }
 
+let URL_APP_RULES = {};
+
 function load_url_app_rules() {
-	let rules = [];
-	let raw = fs.readfile('/usr/share/maofan/app-domains.json');
-	if (!raw)
-		return rules;
+	let map = {};
+	let files = ['/etc/maofan/app-domains.online.json', '/usr/share/maofan/app-domains.json'];
 	let kb = null;
-	try { kb = json(raw); } catch (e) {}
+	for (let kf in files) {
+		let raw = fs.readfile(kf);
+		if (!raw)
+			continue;
+		let parsed = null;
+		try { parsed = json(raw); } catch (e) {}
+		if (type(parsed?.apps) == 'object' && length(keys(parsed.apps)) > 0) {
+			kb = parsed;
+			break;
+		}
+	}
 	if (type(kb?.apps) != 'object')
-		return rules;
+		return map;
 	for (let app, v in kb.apps) {
 		if (type(v?.domains) != 'array')
 			continue;
 		for (let d in v.domains) {
 			let sfx = lc(trim('' + d));
-			if (length(sfx))
-				push(rules, { suffix: sfx, app: app, cat: (v.cat ?? '') });
+			if (length(sfx) && !map[sfx])
+				map[sfx] = { suffix: sfx, app: app, cat: (v.cat ?? '') };
 		}
 	}
-	sort(rules, (a, b) => length(b.suffix) - length(a.suffix));
-	return rules;
+	return map;
 }
-let URL_APP_RULES = load_url_app_rules();
+URL_APP_RULES = load_url_app_rules();
 
 function url_app_of(host) {
-	for (let r in URL_APP_RULES) {
-		let sfx = r.suffix;
-		if (host == sfx)
+	let h = lc(trim('' + (host ?? '')));
+	while (length(h)) {
+		let r = URL_APP_RULES[h];
+		if (r)
 			return r;
-		let tail = '.' + sfx;
-		if (length(host) > length(tail) && substr(host, length(host) - length(tail)) == tail)
-			return r;
+		let dot = index(h, '.');
+		if (dot < 0)
+			break;
+		h = substr(h, dot + 1);
 	}
 	return null;
 }

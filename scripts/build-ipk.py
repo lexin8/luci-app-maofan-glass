@@ -101,6 +101,8 @@ for pkg, deps in DEPS.items():
 		post += '/etc/init.d/maofan-behavior start >/dev/null 2>&1 || true\n'
 		post += '/etc/init.d/maofan-url-tap enable >/dev/null 2>&1 || true\n'
 		post += '/etc/init.d/maofan-url-tap restart >/dev/null 2>&1 || true\n'
+		post += '/etc/init.d/maofan-app-kb enable >/dev/null 2>&1 || true\n'
+		post += '/etc/init.d/maofan-app-kb restart >/dev/null 2>&1 || true\n'
 	post += 'exit 0\n'
 
 	controls = [
@@ -119,6 +121,8 @@ for pkg, deps in DEPS.items():
 			'/etc/init.d/maofan-behavior disable >/dev/null 2>&1 || true\n'
 			'/etc/init.d/maofan-url-tap stop >/dev/null 2>&1 || true\n'
 			'/etc/init.d/maofan-url-tap disable >/dev/null 2>&1 || true\n'
+			'/etc/init.d/maofan-app-kb stop >/dev/null 2>&1 || true\n'
+			'/etc/init.d/maofan-app-kb disable >/dev/null 2>&1 || true\n'
 			'[ "$1" = upgrade ] || rm -f /tmp/maofan-history.json /tmp/maofan-history.json.new /tmp/maofan-url-tap.json /tmp/maofan-url-tap.json.tmp\n'
 			'exit 0\n'
 		)

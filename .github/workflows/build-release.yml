@@ -31,13 +31,18 @@ jobs:
           sh -n install.sh
           sh -n packages/maofan-glass-data/root/usr/libexec/maofan-upgrade.sh
           sh -n packages/maofan-glass-data/root/etc/init.d/maofan-url-tap
+          sh -n packages/maofan-glass-data/root/etc/init.d/maofan-app-kb
+          sh -n packages/maofan-glass-data/root/usr/share/maofan/app_domains_update.sh
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/maofan/core.js
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/maofan/dashboard.js
+          node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/maofan/client_insight.js
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/maofan/overlays.js
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/view/maofan/overview.js
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/maofan/theme.js
           node --check packages/luci-theme-maofan-glass/htdocs/luci-static/resources/menu-maofan.js
           python3 scripts/check-js.py
+          python3 -m py_compile scripts/build-app-domains.py
+          python3 tests/check_app_domains.py
           node --test tests/core.test.mjs
 
       - name: Build static musl STUN probe for all OpenWrt architectures

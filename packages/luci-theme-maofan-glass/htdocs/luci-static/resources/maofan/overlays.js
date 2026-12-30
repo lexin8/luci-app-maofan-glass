@@ -2054,11 +2054,14 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 			copyText(currentData.client.mac, macChip);
 	};
 
+	var drBrandBadge = el('span', 'mf-dr-brand-tag');
+	drBrandBadge.style.display = 'none';
+
 	var identityBlock = add(el('div', 'mf-dr-identity'), [
 		add(el('div', 'mf-dr-id-row'), [
 			bigIconBox,
 			add(el('div', 'mf-dr-id-main'), [
-				add(el('div', 'mf-dr-name-row'), [nameEl, editBtn, statusBadge]),
+				add(el('div', 'mf-dr-name-row'), [nameEl, drBrandBadge, editBtn, statusBadge]),
 				add(el('div', 'mf-dr-sub-row'), [accessBadge, durationBadge])
 			])
 		]),
@@ -2192,6 +2195,23 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 
 	var origHostVal = el('strong', 'mf-dr-kv-val', '—');
 	var origHostRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '原始主机名'), origHostVal]);
+
+	var sysBrandVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysBrandRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '品牌'), sysBrandVal]);
+	var sysModelVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysModelRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '型号'), sysModelVal]);
+	var sysOsVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysOsRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '系统'), sysOsVal]);
+	var sysTypeVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysTypeRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '设备类型'), sysTypeVal]);
+	var sysHostVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysHostRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '主机名'), sysHostVal]);
+	var sysSourceVal = el('strong', 'mf-dr-kv-val', '—');
+	var sysSourceRow = add(el('div', 'mf-dr-kv'), [el('span', 'mf-note', '识别来源'), sysSourceVal]);
+	var sysSection = add(el('div', 'mf-dr-section'), [
+		el('div', 'mf-dr-sec-title', '系统信息'),
+		add(el('div', 'mf-dr-kv-list'), [sysBrandRow, sysModelRow, sysOsRow, sysTypeRow, sysHostRow, sysSourceRow])
+	]);
 
 	var netSection = add(el('div', 'mf-dr-section'), [
 		el('div', 'mf-dr-sec-title', '网络信息'),
@@ -2394,7 +2414,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 	]);
 	limitPanel.style.display = 'none';
 
-	add(body, [identityBlock, editPanel, trafficSection, qualitySection, netSection, urlSection, staticIpPanel, limitPanel]);
+	add(body, [identityBlock, editPanel, trafficSection, qualitySection, sysSection, netSection, urlSection, staticIpPanel, limitPanel]);
 
 	var viewConnsText = el('span', '', '查看该设备连接');
 	var viewConnsBtn = add(el('button', 'mf-btn mf-primary mf-dr-foot-btn'), [
@@ -3097,9 +3117,32 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 	function render(item) {
 		currentData = item;
 		var c = item.client;
-		var icKey = c.icon || helpers.guessIcon(c.name, [c.hostname, c.os, c.vendor, c.custom_name, c.access, c.vpn].filter(Boolean).join(' '));
-		bigIconBox.setAttribute('data-ic-group', helpers.iconGroup ? helpers.iconGroup(icKey) : 'generic');
-		bigIconBox.replaceChildren(helpers.icon(icKey, 'mf-dr-big-svg'));
+		var id = helpers.resolveIdentity ? helpers.resolveIdentity(c) : null;
+		var manualIcon = (c.icon && c.icon !== 'auto') ? String(c.icon).trim() : '';
+		var idBrand = !manualIcon && id && id.brandKey && id.brandKey !== 'generic' && helpers.brandIconMarkup ? id : null;
+		if (idBrand) {
+			bigIconBox.className = 'mf-dr-big-ico is-brand';
+			bigIconBox.removeAttribute('data-ic-group');
+			bigIconBox.setAttribute('data-brand', idBrand.brandKey);
+			bigIconBox.style.setProperty('--brand', idBrand.brand.color);
+			bigIconBox.innerHTML = helpers.brandIconMarkup(idBrand.brandKey);
+		} else {
+			var icKey = c.icon || helpers.guessIcon(c.name, [c.hostname, c.os, c.vendor, c.custom_name, c.access, c.vpn].filter(Boolean).join(' '));
+			bigIconBox.className = 'mf-dr-big-ico';
+			bigIconBox.removeAttribute('data-brand');
+			bigIconBox.style.removeProperty('--brand');
+			bigIconBox.setAttribute('data-ic-group', helpers.iconGroup ? helpers.iconGroup(icKey) : 'generic');
+			bigIconBox.replaceChildren(helpers.icon(icKey, 'mf-dr-big-svg'));
+		}
+
+		if (id && id.brandKey && id.brandKey !== 'generic' && id.brand) {
+			drBrandBadge.style.display = '';
+			drBrandBadge.style.setProperty('--brand', id.brand.color);
+			setText(drBrandBadge, id.brand.name);
+		} else {
+			drBrandBadge.style.display = 'none';
+			setText(drBrandBadge, '');
+		}
 
 		setText(nameEl, c.name);
 		var isOffline = c.online === false || c.state === 'OFFLINE';
@@ -3228,6 +3271,22 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 			setText(origHostVal, c.hostname);
 		} else {
 			origHostRow.style.display = 'none';
+		}
+
+		if (id) {
+			setText(sysBrandVal, id.brand.name);
+			setText(sysModelVal, id.modelKnown ? id.model : (id.model || id.type));
+			setText(sysOsVal, id.os || '系统未知');
+			setText(sysTypeVal, id.type || '—');
+			setText(sysHostVal, id.hostname && id.hostname !== '—' ? id.hostname : (c.hostname || '—'));
+			setText(sysSourceVal, id.sources.join(' · ') + ' · ' + id.confidence + '置信度');
+		} else {
+			setText(sysBrandVal, '—');
+			setText(sysModelVal, '—');
+			setText(sysOsVal, c.os || '系统未知');
+			setText(sysTypeVal, '—');
+			setText(sysHostVal, c.hostname || '—');
+			setText(sysSourceVal, '—');
 		}
 
 		renderUrlSection();

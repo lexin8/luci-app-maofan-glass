@@ -6,18 +6,6 @@ function parse_json(s) {
 	try { return json(s); } catch (e) { return null; }
 }
 
-function url_app_of(host, rules) {
-	for (let r in rules) {
-		let s = r.suffix;
-		if (host == s)
-			return r;
-		let tail = '.' + s;
-		if (length(host) > length(tail) && substr(host, length(host) - length(tail)) == tail)
-			return r;
-	}
-	return null;
-}
-
 function url_is_login(host) {
 	let segs = split(host, '.');
 	for (let i = 0; i < length(segs) - 1; i++) {
@@ -29,8 +17,19 @@ function url_is_login(host) {
 	return 0;
 }
 
-let APP_RULES = [];
-let KB_RAW = fs.readfile('/usr/share/maofan/app-domains.json');
+let APP_MAP = {};
+let KB_FILES = ['/etc/maofan/app-domains.online.json', '/usr/share/maofan/app-domains.json'];
+let KB_RAW = null;
+for (let kf in KB_FILES) {
+	let v = fs.readfile(kf);
+	if (!v || !length(trim(v)))
+		continue;
+	let parsed = parse_json(v);
+	if (type(parsed?.apps) == 'object' && length(keys(parsed.apps)) > 0) {
+		KB_RAW = v;
+		break;
+	}
+}
 if (KB_RAW) {
 	let kb = parse_json(KB_RAW);
 	if (type(kb?.apps) == 'object') {
@@ -39,12 +38,25 @@ if (KB_RAW) {
 				continue;
 			for (let d in v.domains) {
 				let sfx = lc(trim('' + d));
-				if (length(sfx))
-					push(APP_RULES, { suffix: sfx, app: app, cat: (v.cat ?? '') });
+				if (length(sfx) && !APP_MAP[sfx])
+					APP_MAP[sfx] = { suffix: sfx, app: app, cat: (v.cat ?? '') };
 			}
 		}
-		sort(APP_RULES, (a, b) => length(b.suffix) - length(a.suffix));
 	}
+}
+
+function url_app_of(host, rules) {
+	let h = lc(trim('' + (host ?? '')));
+	while (length(h)) {
+		let r = APP_MAP[h];
+		if (r)
+			return r;
+		let dot = index(h, '.');
+		if (dot < 0)
+			break;
+		h = substr(h, dot + 1);
+	}
+	return null;
 }
 
 let MAX_DAYS = 7;
@@ -132,7 +144,7 @@ if (data) {
 		let hosts = [];
 		for (let h in keys(hmap)) {
 			let e = hmap[h];
-			let rule = url_app_of(h, APP_RULES);
+			let rule = url_app_of(h);
 			let allm = [];
 			for (let mk in keys(e.macs))
 				push(allm, e.macs[mk]);
@@ -165,7 +177,7 @@ try {
 	if (live) {
 		let lhosts = [];
 		for (let h in (live.hosts ?? [])) {
-			let rule = url_app_of(h.host, APP_RULES);
+			let rule = url_app_of(h.host);
 			let macs = [];
 			for (let m in (h.macs ?? []))
 				push(macs, { mac: m.mac ?? '', ip: m.ip ?? '', count: m.count ?? 0, last: m.last ?? 0, last_activity: m.last_activity ?? m.last ?? 0, source: m.source ?? 'tap' });
@@ -186,6 +198,22 @@ try {
 				macs: macs
 			});
 		}
+		let lclients = [];
+		for (let c in (live.clients ?? [])) {
+			if (!c || !c.mac)
+				continue;
+			push(lclients, {
+				mac: lc(trim('' + c.mac)),
+				hostname: c.hostname ?? '',
+				vendor: c.vendor ?? '',
+				model: c.model ?? '',
+				os: c.os ?? '',
+				ua: c.ua ?? '',
+				sources: +c.sources || 0,
+				first: +c.first || 0,
+				last: +c.last || 0
+			});
+		}
 		resp.live = {
 			time: live.time ?? time(),
 			source: live.source ?? 'tap',
@@ -194,11 +222,12 @@ try {
 			running: live.running ?? 1,
 			interface: live.interface ?? '',
 			total_connections: live.total_connections ?? 0,
-			hosts: lhosts
+			hosts: lhosts,
+			clients: lclients
 		};
 	}
 } catch (e) {
-	resp.live = { time: time(), source: 'tap', engine: '', mode: 'tap', running: 0, interface: '', total_connections: 0, hosts: [] };
+	resp.live = { time: time(), source: 'tap', engine: '', mode: 'tap', running: 0, interface: '', total_connections: 0, hosts: [], clients: [] };
 }
 resp.time = time();
 print(resp, '\n');

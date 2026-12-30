@@ -2,6 +2,7 @@
 'require baseclass';
 'require maofan.core as core';
 'require maofan.overlays as overlays';
+'require maofan.client_insight as clientInsight';
 
 var VERSION = '2.7.0';
 var REPO_URL = 'https://github.com/lexin8/luci-theme-maofan-glass';
@@ -174,62 +175,53 @@ function setNumText(node, value) {
 	if (!node)
 		return;
 	var target = value == null ? '—' : String(value);
-	if (node.__mfNumTween) {
-		cancelAnimationFrame(node.__mfNumTween.raf);
-		node.__mfNumTween = null;
-	}
-	var parse = function(s) {
-		var mm = /^(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(s || '');
-		if (!mm)
-			return null;
-		return { v: parseFloat(mm[1].replace(/,/g, '')), suffix: mm[2], grouped: mm[1].indexOf(',') !== -1, decimals: (mm[1].split('.')[1] || '').length };
-	};
-	var toPart = parse(target);
-	if (!toPart || !isFinite(toPart.v) || prefersReducedMotion()) {
+	if (prefersReducedMotion() || target === '—' || !/\d/.test(target)) {
+		node.__mfOdoText = '';
+		node.classList.remove('mf-odo');
+		node.removeAttribute('aria-label');
 		setText(node, target);
 		return;
 	}
-	var fromPart = parse(node.textContent);
-	if (!fromPart || fromPart.suffix !== toPart.suffix) {
-		setText(node, target);
-		return;
-	}
-	if (fromPart.v === toPart.v) {
+	if (node.__mfOdoText === target && node.querySelector && node.querySelector('.mf-odo-d')) {
 		flashKpiRefresh(node);
-		setText(node, target);
 		return;
+	}
+	var prev = node.__mfOdoText || '';
+	var animate = !!prev && !!(node.querySelector && node.querySelector('.mf-odo-d'));
+	var frag = document.createDocumentFragment();
+	var cells = [];
+	var rowH = 1.12;
+	for (var i = 0; i < target.length; i++) {
+		var ch = target.charAt(i);
+		if (ch >= '0' && ch <= '9') {
+			var rightIdx = target.length - 1 - i;
+			var prevCh = prev.length > rightIdx ? prev.charAt(prev.length - 1 - rightIdx) : '';
+			var prevD = (prevCh >= '0' && prevCh <= '9') ? Number(prevCh) : 0;
+			var dcell = el('span', 'mf-odo-d');
+			dcell.setAttribute('aria-hidden', 'true');
+			var strip = el('span', 'mf-odo-strip');
+			for (var d = 0; d < 10; d++)
+				strip.appendChild(el('span', 'mf-odo-n', String(d)));
+			strip.style.transform = 'translate3d(0,' + (-(animate ? prevD : Number(ch)) * rowH) + 'em,0)';
+			dcell.appendChild(strip);
+			frag.appendChild(dcell);
+			cells.push({ strip: strip, digit: Number(ch) });
+		} else {
+			frag.appendChild(el('span', 'mf-odo-sep', ch));
+		}
+	}
+	node.__mfOdoText = target;
+	node.classList.add('mf-odo');
+	node.setAttribute('aria-label', target);
+	node.replaceChildren(frag);
+	if (animate) {
+		requestAnimationFrame(function() {
+			cells.forEach(function(c) {
+				c.strip.style.transform = 'translate3d(0,' + (-c.digit * rowH) + 'em,0)';
+			});
+		});
 	}
 	flashKpiRefresh(node);
-	var from = fromPart.v;
-	var to = toPart.v;
-	var suffix = toPart.suffix;
-	var decimals = toPart.decimals;
-	var grouped = toPart.grouped;
-	var start = performance.now();
-	var dur = 420;
-	var token = { raf: 0 };
-	node.__mfNumTween = token;
-	function frame(now) {
-		if (node.__mfNumTween !== token)
-			return;
-		var t = Math.min(1, (now - start) / dur);
-		var eased = 1 - Math.pow(1 - t, 3);
-		var cur = from + (to - from) * eased;
-		var out;
-		if (grouped) {
-			out = Math.round(cur).toLocaleString();
-		} else {
-			out = cur.toFixed(decimals);
-		}
-		node.textContent = out + suffix;
-		if (t < 1) {
-			token.raf = requestAnimationFrame(frame);
-		} else {
-			node.textContent = target;
-			node.__mfNumTween = null;
-		}
-	}
-	token.raf = requestAnimationFrame(frame);
 }
 
 function svgNode(tag, attrs) {
@@ -698,11 +690,11 @@ function createTrafficChart(container, idPrefix) {
 	defs.appendChild(sDown);
 	defs.appendChild(sUp);
 
-	var gridLayer = svgNode('g');
-	var areaLayer = svgNode('g');
-	var lineLayer = svgNode('g');
-	var axisLayer = svgNode('g');
-	var hoverLayer = svgNode('g');
+	var gridLayer = svgNode('g', { class: 'mf-chart-grid' });
+	var areaLayer = svgNode('g', { class: 'mf-chart-area' });
+	var lineLayer = svgNode('g', { class: 'mf-chart-lines' });
+	var axisLayer = svgNode('g', { class: 'mf-chart-axis' });
+	var hoverLayer = svgNode('g', { class: 'mf-chart-hover' });
 
 	var hoverLine = svgNode('line', { y1: Y0, y2: Y1, stroke: 'var(--mf-muted)', 'stroke-width': 1, 'stroke-dasharray': '3,3', opacity: '0.65', class: 'mf-chart-guide' });
 	var dotDown = svgNode('circle', { r: 4, fill: 'var(--mf-down)', stroke: 'var(--mf-card)', 'stroke-width': 2, class: 'mf-chart-hdot mf-hdot-down' });
@@ -781,6 +773,19 @@ function createTrafficChart(container, idPrefix) {
 		tooltip.style.display = 'none';
 	}
 
+	function replayPeriodMorph() {
+		if (prefersReducedMotion())
+			return;
+		svg.classList.remove('is-period-morph');
+		void svg.getBoundingClientRect();
+		svg.classList.add('is-period-morph');
+		if (state.morphTimer)
+			clearTimeout(state.morphTimer);
+		state.morphTimer = setTimeout(function() {
+			svg.classList.remove('is-period-morph');
+		}, 620);
+	}
+
 	svg.addEventListener('mousemove', function(e) {
 		if (state.mode !== 'line')
 			return;
@@ -851,6 +856,7 @@ function createTrafficChart(container, idPrefix) {
 		var sig = mode + '|' + curIdx + '|' + JSON.stringify(rows) + '|' + JSON.stringify(labels);
 		if (state.mode === mode && state.barSig === sig)
 			return;
+		var wasMode = state.mode;
 		state.mode = mode;
 		state.barSig = sig;
 		hideHover();
@@ -1063,9 +1069,12 @@ function createTrafficChart(container, idPrefix) {
 			dotTx.style.display = 'none';
 			tooltip.style.display = 'none';
 		};
+		if (wasMode !== mode)
+			replayPeriodMorph();
 	}
 
 	function update(samples, seconds) {
+		var wasMode = state.mode;
 		state.mode = 'line';
 		state.barSig = null;
 		svg.onmouseleave = null;
@@ -1219,6 +1228,8 @@ function createTrafficChart(container, idPrefix) {
 
 		if (state.hoverX != null)
 			updateHover(state.hoverX);
+		if (wasMode !== 'line')
+			replayPeriodMorph();
 	}
 
 	return { update: update, updateBars: updateBars };
@@ -1233,6 +1244,7 @@ function mount(root, api) {
 	var samples = [];
 	var trafficView = '15m'; // '15m' | 'today' | '7d'
 	var showAllDevices = false;
+	var alignedDeviceLimit = 0;
 	var clientTabMode = 'online'; // 'online' | 'offline'
 	var clientSortMode = 'rate'; // 'rate' | 'traffic' | 'name' (#36)
 	try {
@@ -1268,6 +1280,8 @@ function mount(root, api) {
 	var latestUpdateInfo = null;
 	var urlState = null;
 	var appTimeState = null;
+	var clientFingerprintMap = {};
+	var clientFingerprintSig = '';
 	var urlPollTimer = null;
 	var URL_REFRESH_MS = 5000;
 	var clientSearchQuery = '';
@@ -2989,9 +3003,9 @@ function mount(root, api) {
 			}
 			var dp = core.rateParts(curDown == null ? 0 : curDown);
 			var up = core.rateParts(curUp == null ? 0 : curUp);
-			setText(downMetric.numEl, dp.num);
+			setNumText(downMetric.numEl, dp.num);
 			setText(downMetric.unitEl, dp.unit);
-			setText(upMetric.numEl, up.num);
+			setNumText(upMetric.numEl, up.num);
 			setText(upMetric.unitEl, up.unit);
 
 			Object.keys(modeBtns).forEach(function(k) {
@@ -3008,9 +3022,9 @@ function mount(root, api) {
 				totalLabelEl.textContent = '今日总流量';
 				var hourly = statsObj && Array.isArray(statsObj.hourly) ? statsObj.hourly : [];
 				var hs = sumRows(hourly);
-				setText(downPeakEl, hourly.length ? core.bytes(hs.down) : '—');
-				setText(upPeakEl, hourly.length ? core.bytes(hs.up) : '—');
-				setText(todayEl, hourly.length ? core.bytes(hs.total) : '—');
+				setNumText(downPeakEl, hourly.length ? core.bytes(hs.down) : '—');
+				setNumText(upPeakEl, hourly.length ? core.bytes(hs.up) : '—');
+				setNumText(todayEl, hourly.length ? core.bytes(hs.total) : '—');
 				chartCtrl.updateBars('today', statsObj);
 				tip.textContent = '今日按小时统计 · 24 小时窗口 · 数据随仪表盘自动刷新';
 			} else if (trafficMode === '7d') {
@@ -3022,9 +3036,9 @@ function mount(root, api) {
 				totalLabelEl.textContent = '7 天总流量';
 				var daily = statsObj && Array.isArray(statsObj.daily) ? statsObj.daily : [];
 				var ds = sumRows(daily);
-				setText(downPeakEl, daily.length ? core.bytes(ds.down) : '—');
-				setText(upPeakEl, daily.length ? core.bytes(ds.up) : '—');
-				setText(todayEl, daily.length ? core.bytes(ds.total) : '—');
+				setNumText(downPeakEl, daily.length ? core.bytes(ds.down) : '—');
+				setNumText(upPeakEl, daily.length ? core.bytes(ds.up) : '—');
+				setNumText(todayEl, daily.length ? core.bytes(ds.total) : '—');
 				chartCtrl.updateBars('7d', statsObj);
 				tip.textContent = '近 7 天按天统计 · 包含今日 · 数据随仪表盘自动刷新';
 			} else {
@@ -3050,15 +3064,15 @@ function mount(root, api) {
 					pts.forEach(function(pt) { if (pt.v > peak) peak = pt.v; });
 					return peak;
 				}
-				setText(downPeakEl, downPts.length ? core.rate(peakOf(downPts)) : '—');
-				setText(upPeakEl, upPts.length ? core.rate(peakOf(upPts)) : '—');
+				setNumText(downPeakEl, downPts.length ? core.rate(peakOf(downPts)) : '—');
+				setNumText(upPeakEl, upPts.length ? core.rate(peakOf(upPts)) : '—');
 				var arr = (statsObj && statsObj.hourly) || [];
 				var todayTotal = 0;
 				arr.forEach(function(row) {
 					if (row)
 						todayTotal += (Number(row[0]) || 0) + (Number(row[1]) || 0);
 				});
-				setText(todayEl, arr.length ? core.bytes(todayTotal) : '—');
+				setNumText(todayEl, arr.length ? core.bytes(todayTotal) : '—');
 				chartCtrl.update(samples, 900);
 				tip.textContent = 'WAN 实时流量 · 15 分钟滑动窗口 · 数据随仪表盘自动刷新';
 			}
@@ -3696,6 +3710,12 @@ function mount(root, api) {
 		function ensureGlide(seg) {
 			if (!seg)
 				return null;
+			var pill = seg.querySelector(':scope > .mf-seg-glide');
+			if (!pill) {
+				pill = el('span', 'mf-seg-glide');
+				pill.setAttribute('aria-hidden', 'true');
+				seg.insertBefore(pill, seg.firstChild);
+			}
 			var glide = seg.querySelector(':scope > .mf-seg-underline');
 			if (!glide) {
 				glide = el('span', 'mf-seg-underline');
@@ -3711,16 +3731,21 @@ function mount(root, api) {
 				return;
 			var glide = ensureGlide(seg);
 			var active = seg.querySelector('.mf-seg-btn.is-active');
+			var pill = seg.querySelector(':scope > .mf-seg-glide');
 			if (!glide)
 				return;
 			if (!active || !seg.getClientRects().length) {
 				glide.style.opacity = '0';
+				if (pill)
+					pill.style.opacity = '0';
 				return;
 			}
 			var ar = active.getBoundingClientRect();
 			var sr = seg.getBoundingClientRect();
 			if (!ar.width || !ar.height) {
 				glide.style.opacity = '0';
+				if (pill)
+					pill.style.opacity = '0';
 				return;
 			}
 			var left = ar.left - sr.left - seg.clientLeft + 7;
@@ -3734,6 +3759,55 @@ function mount(root, api) {
 			if (useInstant) {
 				void glide.offsetWidth;
 				glide.style.transition = '';
+			}
+
+			if (pill) {
+				var next = {
+					left: ar.left - sr.left - seg.clientLeft,
+					top: ar.top - sr.top - seg.clientTop,
+					width: ar.width,
+					height: ar.height
+				};
+				var prev = seg.__mfPillPos;
+				var same = prev && Math.abs(prev.left - next.left) < 0.5 && Math.abs(prev.top - next.top) < 0.5 &&
+					Math.abs(prev.width - next.width) < 0.5 && Math.abs(prev.height - next.height) < 0.5;
+				if (pill.__mfTimer) {
+					clearTimeout(pill.__mfTimer);
+					pill.__mfTimer = 0;
+				}
+				if (same) {
+					// 保持当前位置，仅确保尺寸与显隐同步
+				} else if (useInstant || !prev) {
+					pill.style.transition = 'none';
+					pill.style.opacity = '1';
+					pill.style.transform = 'translate3d(' + next.left.toFixed(2) + 'px,' + next.top.toFixed(2) + 'px,0)';
+					pill.style.width = next.width.toFixed(2) + 'px';
+					pill.style.height = next.height.toFixed(2) + 'px';
+					void pill.offsetWidth;
+					pill.style.transition = '';
+				} else {
+					// 先横向拉伸覆盖起点与终点，再收拢到目标按钮，形成 047 的拉伸滑块
+					var farLeft = Math.min(prev.left, next.left);
+					var spanW = Math.max(prev.width, next.width) + Math.abs(next.left - prev.left);
+					pill.style.transition = 'none';
+					pill.style.opacity = '1';
+					pill.style.transform = 'translate3d(' + prev.left.toFixed(2) + 'px,' + prev.top.toFixed(2) + 'px,0)';
+					pill.style.width = prev.width.toFixed(2) + 'px';
+					pill.style.height = prev.height.toFixed(2) + 'px';
+					void pill.offsetWidth;
+					pill.style.transition = 'transform .16s cubic-bezier(.22,.61,.36,1), width .16s cubic-bezier(.22,.61,.36,1), height .16s ease, opacity .18s ease';
+					pill.style.transform = 'translate3d(' + farLeft.toFixed(2) + 'px,' + next.top.toFixed(2) + 'px,0)';
+					pill.style.width = spanW.toFixed(2) + 'px';
+					pill.style.height = next.height.toFixed(2) + 'px';
+					pill.__mfTimer = setTimeout(function() {
+						pill.__mfTimer = 0;
+						pill.style.transition = 'transform .24s cubic-bezier(.22,1.15,.36,1), width .24s cubic-bezier(.22,1.15,.36,1), height .2s ease, opacity .18s ease';
+						pill.style.transform = 'translate3d(' + next.left.toFixed(2) + 'px,' + next.top.toFixed(2) + 'px,0)';
+						pill.style.width = next.width.toFixed(2) + 'px';
+						pill.style.height = next.height.toFixed(2) + 'px';
+					}, 140);
+				}
+				seg.__mfPillPos = next;
 			}
 		}
 
@@ -4793,7 +4867,13 @@ function mount(root, api) {
 		offlineDeleteBtn.onclick = function() {
 			openOfflineClearConfirm();
 		};
+		var clientSearchToggle = add(el('button', 'mf-client-search-toggle'), [icon('search', 'mf-client-search-toggle-ico')]);
+		clientSearchToggle.type = 'button';
+		clientSearchToggle.title = '搜索客户端';
+		clientSearchToggle.setAttribute('aria-label', '搜索客户端');
+		clientSearchToggle.setAttribute('aria-expanded', 'false');
 		var devHeadRight = add(el('div', 'mf-dev-head-right'), [
+			clientSearchToggle,
 			sortWrap,
 			offlineDeleteBtn,
 			add(el('div', 'mf-seg mf-seg-xs'), [periodBtnToday, periodBtnMonth])
@@ -4810,15 +4890,51 @@ function mount(root, api) {
 		clientSearchClear.title = '清除搜索';
 		clientSearchClear.setAttribute('aria-label', '清除搜索');
 		clientSearchClear.style.display = 'none';
-		var clientSearchBar = add(el('div', 'mf-client-search'), [
+		var clientSearchBar = add(el('div', 'mf-client-search mf-client-searchbar is-collapsed'), [
 			icon('search', 'mf-client-search-ico'),
 			clientSearchInput,
 			clientSearchCountEl,
 			clientSearchClear
 		]);
+		function syncClientSearchToggle() {
+			var hasValue = !!(clientSearchQuery && clientSearchQuery.trim());
+			clientSearchToggle.classList.toggle('is-active', hasValue);
+		}
+		function setClientSearchOpen(open, focusInput) {
+			if (open) {
+				clientSearchBar.classList.remove('is-collapsed');
+				clientSearchToggle.classList.add('is-active');
+				clientSearchToggle.setAttribute('aria-expanded', 'true');
+				if (focusInput) {
+					setTimeout(function() {
+						try { clientSearchInput.focus(); } catch (e) {}
+					}, 30);
+				}
+			} else {
+				clientSearchBar.classList.add('is-collapsed');
+				clientSearchToggle.classList.remove('is-active');
+				clientSearchToggle.setAttribute('aria-expanded', 'false');
+			}
+		}
+		clientSearchToggle.onclick = function() {
+			var opening = clientSearchBar.classList.contains('is-collapsed');
+			if (opening) {
+				setClientSearchOpen(true, true);
+				return;
+			}
+			if (clientSearchQuery.trim()) {
+				clientSearchInput.value = '';
+				clientSearchQuery = '';
+				clientSearchClear.style.display = 'none';
+				if (latest)
+					updateView(latest);
+			}
+			setClientSearchOpen(false, false);
+		};
 		clientSearchInput.oninput = function() {
 			clientSearchQuery = clientSearchInput.value || '';
 			clientSearchClear.style.display = clientSearchQuery.trim() ? '' : 'none';
+			syncClientSearchToggle();
 			if (clientSearchTimer)
 				clearTimeout(clientSearchTimer);
 			clientSearchTimer = setTimeout(function() {
@@ -4828,23 +4944,32 @@ function mount(root, api) {
 			}, 90);
 		};
 		clientSearchInput.onkeydown = function(ev) {
-			if (ev.key === 'Escape' && clientSearchInput.value) {
+			if (ev.key !== 'Escape')
+				return;
+			if (clientSearchInput.value) {
 				ev.stopPropagation();
 				clientSearchInput.value = '';
 				clientSearchQuery = '';
 				clientSearchClear.style.display = 'none';
+				syncClientSearchToggle();
 				if (latest)
 					updateView(latest);
+			} else {
+				ev.stopPropagation();
+				setClientSearchOpen(false, false);
+				clientSearchToggle.focus();
 			}
 		};
 		clientSearchClear.onclick = function() {
 			clientSearchInput.value = '';
 			clientSearchQuery = '';
 			clientSearchClear.style.display = 'none';
+			syncClientSearchToggle();
 			if (latest)
 				updateView(latest);
 			clientSearchInput.focus();
 		};
+		setClientSearchOpen(false, false);
 		var wifiFilterText = el('span', '', '');
 		var wifiFilterClear = el('button', 'mf-wf-filter-clear', '清除筛选 ×');
 		wifiFilterClear.type = 'button';
@@ -5032,7 +5157,7 @@ function mount(root, api) {
 		]);
 		var urlListEl = el('div', 'mf-url-list');
 		var urlNoteEl = el('div', 'mf-note mf-url-note', '');
-		add(urlCard, [cardHeader('link', '活跃 URL', 'mf-down', urlHeadExtra), urlListEl, urlNoteEl]);
+		add(urlCard, [cardHeader('link', '实时应用', 'mf-down', urlHeadExtra), urlListEl, urlNoteEl]);
 		if (typeof api.urlSummary !== 'function')
 			urlCard.style.display = 'none';
 		urlState = {
@@ -5071,11 +5196,63 @@ function mount(root, api) {
 		var quickPopover = null;
 		var quickPopoverAnchor = null;
 		var quickPopoverCleanup = null;
+		var quickOpenTimer = null;
+		var quickCloseTimer = null;
+
+		function cancelQuickTimers() {
+			if (quickOpenTimer) {
+				clearTimeout(quickOpenTimer);
+				quickOpenTimer = null;
+			}
+			if (quickCloseTimer) {
+				clearTimeout(quickCloseTimer);
+				quickCloseTimer = null;
+			}
+		}
+
+		function scheduleQuickHoverOpen(anchor, def, items) {
+			if (!anchor || !items || !items.length)
+				return;
+			if (quickPopover && quickPopoverAnchor === anchor) {
+				if (quickCloseTimer) {
+					clearTimeout(quickCloseTimer);
+					quickCloseTimer = null;
+				}
+				return;
+			}
+			cancelQuickTimers();
+			quickOpenTimer = setTimeout(function() {
+				quickOpenTimer = null;
+				if (anchor && anchor.isConnected)
+					openQuickMenu(anchor, def, items);
+			}, 90);
+		}
+
+		function scheduleQuickHoverClose() {
+			if (quickOpenTimer) {
+				clearTimeout(quickOpenTimer);
+				quickOpenTimer = null;
+			}
+			if (quickCloseTimer)
+				clearTimeout(quickCloseTimer);
+			quickCloseTimer = setTimeout(function() {
+				quickCloseTimer = null;
+				closeQuickMenu();
+			}, 240);
+		}
 
 		function closeQuickMenu() {
+			cancelQuickTimers();
 			if (quickPopover) {
-				quickPopover.remove();
+				var closing = quickPopover;
 				quickPopover = null;
+				closing.classList.remove('is-open');
+				closing.classList.add('is-closing');
+				closing.style.pointerEvents = 'none';
+				setTimeout(function() {
+					if (closing.parentNode)
+						closing.remove();
+				}, 320);
 			}
 			if (quickPopoverAnchor) {
 				quickPopoverAnchor.classList.remove('is-menu-open');
@@ -5090,10 +5267,12 @@ function mount(root, api) {
 
 		function openQuickMenu(anchor, def, items) {
 			closeQuickMenu();
+			Array.from(root.querySelectorAll('.mf-quick-menu.is-closing')).forEach(function(n) {
+				n.remove();
+			});
 			var pop = el('div', 'mf-quick-menu');
 			pop.setAttribute('role', 'menu');
 			pop.setAttribute('aria-label', def.label + '二级菜单');
-			pop.appendChild(el('div', 'mf-quick-menu-head', def.label));
 			var listEl = el('div', 'mf-quick-menu-list');
 			items.forEach(function(entry) {
 				if (!entry || !entry.title)
@@ -5114,22 +5293,43 @@ function mount(root, api) {
 			quickPopoverAnchor = anchor;
 			anchor.classList.add('is-menu-open');
 			anchor.setAttribute('aria-expanded', 'true');
+			pop.addEventListener('mouseenter', function() {
+				if (quickCloseTimer) {
+					clearTimeout(quickCloseTimer);
+					quickCloseTimer = null;
+				}
+			});
+			pop.addEventListener('mouseleave', function() {
+				scheduleQuickHoverClose();
+			});
 
 			var rect = anchor.getBoundingClientRect();
 			var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
 			var vh = window.innerHeight || document.documentElement.clientHeight || 768;
-			var width = Math.min(236, Math.max(190, vw - 16));
+			var width = Math.min(rect.width > 0 ? rect.width : 220, vw - 16);
 			pop.style.width = width + 'px';
 			var popRect = pop.getBoundingClientRect();
-			var left = rect.left + rect.width / 2 - width / 2;
-			left = Math.max(8, Math.min(left, vw - width - 8));
-			var top = rect.top - popRect.height - 8;
-			if (top < 8)
-				top = rect.bottom + 8;
-			if (top + popRect.height > vh - 8)
-				top = Math.max(8, vh - popRect.height - 8);
+			var left = rect.left;
+			if (left + width > vw - 8)
+				left = vw - width - 8;
+			left = Math.max(8, left);
+			var top = rect.bottom + 8;
+			var origin = 'top center';
+			var menuY = '-8px';
+			if (top + popRect.height > vh - 8) {
+				var above = rect.top - popRect.height - 8;
+				if (above >= 8) {
+					top = above;
+					origin = 'bottom center';
+					menuY = '8px';
+				} else {
+					top = Math.max(8, vh - popRect.height - 8);
+				}
+			}
 			pop.style.left = Math.round(left) + 'px';
 			pop.style.top = Math.round(top) + 'px';
+			pop.style.setProperty('--quick-menu-y', menuY);
+			pop.style.transformOrigin = origin;
 			void pop.offsetWidth;
 			pop.classList.add('is-open');
 
@@ -5234,18 +5434,24 @@ function mount(root, api) {
 					item.title = cat.title;
 					item.setAttribute('aria-haspopup', 'menu');
 					item.setAttribute('aria-expanded', 'false');
-					item.onclick = function(ev) {
-						var menu = api.quickMenus && api.quickMenus[cat.key];
-						var menuItems = menu && Array.isArray(menu.items) ? menu.items.filter(function(entry) { return entry && entry.title; }) : [];
-						if (!menuItems.length)
-							return;
-						ev.preventDefault();
-						if (quickPopover && quickPopoverAnchor === item) {
-							closeQuickMenu();
-							return;
-						}
-						openQuickMenu(item, { key: cat.key, label: cat.title, iconName: cat.iconName, href: href }, menuItems);
-					};
+					var menu = api.quickMenus && api.quickMenus[cat.key];
+					var menuItems = menu && Array.isArray(menu.items) ? menu.items.filter(function(entry) { return entry && entry.title; }) : [];
+					if (menuItems.length) {
+						var menuDef = { key: cat.key, label: cat.title, iconName: cat.iconName, href: href };
+						item.onmouseenter = function() {
+							scheduleQuickHoverOpen(item, menuDef, menuItems);
+						};
+						item.onmouseleave = function() {
+							scheduleQuickHoverClose();
+						};
+						item.onclick = function(ev) {
+							ev.preventDefault();
+							if (quickPopover && quickPopoverAnchor === item)
+								return;
+							cancelQuickTimers();
+							openQuickMenu(item, menuDef, menuItems);
+						};
+					}
 				} else {
 					var ci = catalog[entry.path] || catalogByLegacy[entry.path] || null;
 					var title = (ci && ci.title) || entry.title || entry.path;
@@ -5344,7 +5550,9 @@ function mount(root, api) {
 		var overlayHelpers = {
 			icon: icon,
 			guessIcon: guessDeviceIcon,
-			iconGroup: deviceIconGroup
+			iconGroup: deviceIconGroup,
+			resolveIdentity: resolveClientIdentity,
+			brandIconMarkup: function(brandKey) { return clientInsight.iconMarkup(brandKey); }
 		};
 		updateModal = createUpdateModal();
 		settingsModal = createSettingsModal();
@@ -7015,6 +7223,103 @@ function mount(root, api) {
 		}
 	}
 
+	function setClientFingerprints(list) {
+		list = Array.isArray(list) ? list : [];
+		var map = {};
+		var parts = [];
+		list.forEach(function(f) {
+			if (!f || !f.mac)
+				return;
+			var mac = String(f.mac).toLowerCase();
+			map[mac] = f;
+			parts.push([mac, f.hostname || '', f.vendor || '', f.model || '', f.os || '', f.ua || '', f.sources || 0].join('|'));
+		});
+		parts.sort();
+		var sig = parts.join('~');
+		if (sig === clientFingerprintSig)
+			return false;
+		clientFingerprintSig = sig;
+		clientFingerprintMap = map;
+		return true;
+	}
+
+	function resolveClientIdentity(c) {
+		var mac = String((c && c.mac) || '').toLowerCase();
+		var fp = clientFingerprintMap[mac] || null;
+		try {
+			return clientInsight.resolveIdentity(c || {}, fp);
+		} catch (e) {
+			return null;
+		}
+	}
+
+	function clientIdentityTitle(c, id) {
+		if (!id)
+			return [c.name, c.ip].filter(Boolean).join(' · ');
+		return [
+			'设备：' + id.displayName,
+			'主机名：' + id.hostname,
+			'品牌：' + id.brand.name,
+			'型号：' + (id.modelKnown ? id.model : id.type + '（未识别具体型号）'),
+			'系统：' + id.os,
+			'类型：' + id.type,
+			id.userLabel ? ('用户标签：' + id.userLabel) : '',
+			id.ip ? ('IP：' + id.ip) : '',
+			id.mac ? ('MAC：' + id.mac) : '',
+			'识别来源：' + id.sources.join('、') + '（置信度 ' + id.confidence + '）'
+		].filter(Boolean).join('\n');
+	}
+
+	function applyRowIdentity(entry, d, id) {
+		var c = d.client;
+		var manualIcon = normalizeDeviceIconKey(c.icon);
+		var iconHint = [c.hostname, c.os, c.vendor, c.custom_name, c.access, c.vpn].filter(function(v) { return v != null && String(v).trim() !== ''; }).join(' ');
+		var newIconKey = manualIcon || guessDeviceIcon(c.name, iconHint);
+		var newIconGroup = deviceIconGroup(newIconKey);
+		var useBrand = !manualIcon && id && id.brandKey && id.brandKey !== 'generic' && id.brand;
+		var iconSig = useBrand ? ('brand:' + id.brandKey) : ('icon:' + newIconKey + ':' + newIconGroup);
+		if (entry.iconSig !== iconSig) {
+			entry.iconSig = iconSig;
+			entry.iconKey = newIconKey;
+			entry.iconGroup = newIconGroup;
+			if (useBrand) {
+				entry.devIcoBox.className = 'mf-dev-ico-box is-brand';
+				entry.devIcoBox.removeAttribute('data-ic-group');
+				entry.devIcoBox.setAttribute('data-brand', id.brandKey);
+				entry.devIcoBox.style.setProperty('--brand', id.brand.color);
+				entry.devIcoBox.innerHTML = clientInsight.iconMarkup(id.brandKey);
+			} else {
+				entry.devIcoBox.className = 'mf-dev-ico-box';
+				entry.devIcoBox.removeAttribute('data-brand');
+				entry.devIcoBox.style.removeProperty('--brand');
+				entry.devIcoBox.setAttribute('data-ic-group', newIconGroup);
+				entry.devIcoBox.replaceChildren(icon(newIconKey, 'mf-dev-ico'));
+			}
+		}
+		if (entry.brandTag) {
+			if (id && id.brandKey && id.brandKey !== 'generic' && id.brand && id.brand.name) {
+				entry.brandTag.style.display = '';
+				entry.brandTag.style.setProperty('--brand', id.brand.color);
+				setText(entry.brandTag, id.brand.name);
+			} else {
+				entry.brandTag.style.display = 'none';
+				setText(entry.brandTag, '');
+			}
+		}
+		entry.tr.title = clientIdentityTitle(c, id);
+	}
+
+	function refreshClientIdentityView() {
+		allDeviceList.forEach(function(d) {
+			var entry = rowMap.get(d.client.mac);
+			if (!entry)
+				return;
+			applyRowIdentity(entry, d, resolveClientIdentity(d.client));
+		});
+		if (deviceDrawer)
+			deviceDrawer.sync(allDeviceList);
+	}
+
 	function createDeviceRow(mac, initialIconKey) {
 		var tr = el('tr');
 
@@ -7022,11 +7327,16 @@ function mount(root, api) {
 		devIcoBox.setAttribute('data-ic-group', deviceIconGroup(initialIconKey));
 		devIcoBox.appendChild(icon(initialIconKey, 'mf-dev-ico'));
 		var nameStrong = el('strong', 'mf-dev-name', '');
+		var brandTag = el('span', 'mf-dev-brand-tag');
+		brandTag.style.display = 'none';
 		var ipSmall = el('small', 'mf-note', '');
 		var nameTd = el('td');
 		nameTd.appendChild(add(el('div', 'mf-dev-cell'), [
 			devIcoBox,
-			add(el('div', 'mf-dev-meta'), [nameStrong, ipSmall])
+			add(el('div', 'mf-dev-meta'), [
+				add(el('div', 'mf-dev-name-row'), [nameStrong, brandTag]),
+				ipSmall
+			])
 		]));
 
 		var accessIcoWrap = el('span', 'mf-access-ico');
@@ -7067,8 +7377,10 @@ function mount(root, api) {
 			tr: tr,
 			iconKey: initialIconKey,
 			iconGroup: deviceIconGroup(initialIconKey),
+			iconSig: '',
 			devIcoBox: devIcoBox,
 			nameStrong: nameStrong,
+			brandTag: brandTag,
 			ipSmall: ipSmall,
 			accessIcoKey: null,
 			accessIcoWrap: accessIcoWrap,
@@ -7097,6 +7409,10 @@ function mount(root, api) {
 			c.device, c.device_name, c.vendor, c.dhcp_name, c.os,
 			c.wireless && c.wireless.ssid, c.wireless && c.wireless.device
 		];
+		var cid = resolveClientIdentity(c);
+		if (cid) {
+			fields.push(cid.brand && cid.brand.name, cid.model, cid.os, cid.type, cid.hostname);
+		}
 		var hay = fields.filter(function(v) { return v != null && String(v).trim() !== ''; }).join(' ').toLowerCase();
 		if (hay.indexOf(q) !== -1)
 			return true;
@@ -7109,11 +7425,55 @@ function mount(root, api) {
 		return false;
 	}
 
-	function updateDevicesTable(list, isOfflineTab, nowSec, accountingAvailable) {
+	function estimateAlignedDeviceLimit(listLength) {
+		if (!ui || !ui.rowBottom || !ui.devicesCard || !ui.tableBody || window.innerWidth <= 1180)
+			return 0;
+		var right = ui.rowBottom.querySelector('.mf-col-right-bottom');
+		if (!right)
+			return 0;
+		var rows = ui.tableBody.children;
+		if (!rows.length)
+			return 0;
+		var rowH = rows[0].getBoundingClientRect().height;
+		if (!rowH || !isFinite(rowH))
+			return 0;
+		var hadAligned = ui.rowBottom.classList.contains('is-aligned');
+		if (hadAligned)
+			ui.rowBottom.classList.remove('is-aligned');
+		var rightH = right.getBoundingClientRect().height;
+		var devH = ui.devicesCard.getBoundingClientRect().height;
+		if (hadAligned)
+			ui.rowBottom.classList.add('is-aligned');
+		if (!rightH || !isFinite(rightH) || rightH < 80)
+			return 0;
+		var count = rows.length;
+		var chromeH = Math.max(0, devH - count * rowH);
+		var fit = Math.round((rightH - chromeH) / rowH);
+		if (!isFinite(fit) || fit < 1)
+			return 0;
+		fit = Math.max(DEFAULT_VISIBLE_DEVICES, fit);
+		return Math.min(listLength, fit);
+	}
+
+	function updateDevicesTable(list, isOfflineTab, nowSec, accountingAvailable, relimitPass) {
 		latestDeviceList = list;
 		var tbody = ui.tableBody;
 		var searchActive = !!clientSearchQuery.trim();
-		var limit = (showAllDevices || searchActive) ? list.length : DEFAULT_VISIBLE_DEVICES;
+		var limit;
+		if (showAllDevices || searchActive) {
+			limit = list.length;
+		} else if (window.innerWidth > 1180) {
+			if (!relimitPass) {
+				var fitLimit = estimateAlignedDeviceLimit(list.length);
+				if (fitLimit > 0)
+					alignedDeviceLimit = fitLimit;
+			}
+			limit = alignedDeviceLimit > 0 ? alignedDeviceLimit : DEFAULT_VISIBLE_DEVICES;
+		} else {
+			alignedDeviceLimit = 0;
+			limit = DEFAULT_VISIBLE_DEVICES;
+		}
+		limit = Math.min(limit, list.length);
 		var visible = list.slice(0, limit);
 		var activeMacs = new Set();
 		var desiredNodes = [];
@@ -7128,19 +7488,12 @@ function mount(root, api) {
 			activeMacs.add(mac);
 			var iconHint = [d.client.hostname, d.client.os, d.client.vendor, d.client.custom_name, d.client.access, d.client.vpn].filter(function(v) { return v != null && String(v).trim() !== ''; }).join(' ');
 			var newIconKey = normalizeDeviceIconKey(d.client.icon) || guessDeviceIcon(d.client.name, iconHint);
-			var newIconGroup = deviceIconGroup(newIconKey);
 			var entry = rowMap.get(mac);
 			if (!entry) {
 				entry = createDeviceRow(mac, newIconKey);
 				rowMap.set(mac, entry);
 			}
-
-			if (entry.iconKey !== newIconKey || entry.iconGroup !== newIconGroup) {
-				entry.iconKey = newIconKey;
-				entry.iconGroup = newIconGroup;
-				entry.devIcoBox.setAttribute('data-ic-group', newIconGroup);
-				entry.devIcoBox.replaceChildren(icon(newIconKey, 'mf-dev-ico'));
-			}
+			applyRowIdentity(entry, d, resolveClientIdentity(d.client));
 
 			entry.tr.classList.toggle('is-selected', mac === selectedMac);
 			entry.tr.classList.toggle('mf-row-offline', isOfflineTab);
@@ -7273,7 +7626,7 @@ function mount(root, api) {
 			cursor = next;
 		}
 
-		if (list.length > DEFAULT_VISIBLE_DEVICES && !searchActive) {
+		if (list.length > limit && !searchActive) {
 			ui.toggleMoreBtn.style.display = '';
 			ui.toggleMoreBtn.setAttribute('aria-expanded', showAllDevices ? 'true' : 'false');
 			setText(
@@ -7286,6 +7639,15 @@ function mount(root, api) {
 
 		if (ui.rowBottom)
 			ui.rowBottom.classList.toggle('is-aligned', !showAllDevices && !searchActive);
+
+		if (!showAllDevices && !searchActive && window.innerWidth > 1180 && !relimitPass && list.length > DEFAULT_VISIBLE_DEVICES) {
+			var refinedLimit = estimateAlignedDeviceLimit(list.length);
+			if (refinedLimit > 0 && refinedLimit !== limit) {
+				alignedDeviceLimit = refinedLimit;
+				updateDevicesTable(list, isOfflineTab, nowSec, accountingAvailable, true);
+				return;
+			}
+		}
 
 		if (deviceDrawer)
 			deviceDrawer.sync(allDeviceList);
@@ -7452,7 +7814,7 @@ function mount(root, api) {
 			if (live.source === 'tap') {
 				if (!live.running)
 					return '实时抓包服务未运行，请检查 maofan-url-tap';
-				return '最近 3 分钟暂无 HTTP / HTTPS 访问记录';
+				return '最近 3 分钟暂无应用访问记录';
 			}
 			if (live.source === 'dnsmasq')
 				return '近 45 秒 dnsmasq 日志暂无 DNS 查询记录';
@@ -7462,7 +7824,7 @@ function mount(root, api) {
 				return '当前没有活跃连接或近期 DNS 查询';
 			return '未发现 OpenClash/Mihomo 连接接口，且 dnsmasq 日志暂无近期查询';
 		}
-		return st.mode === 'today' ? '今日暂无活跃 URL 记录' : '近 7 天暂无活跃 URL 记录';
+		return st.mode === 'today' ? '今日暂无应用访问记录' : '近 7 天暂无应用访问记录';
 	}
 
 	function urlNoteText(hosts) {
@@ -7478,7 +7840,7 @@ function mount(root, api) {
 				parts.push('来源 ' + (live.engine || '用户态抓包'));
 				if (!live.running)
 					parts.push('抓包服务未运行');
-				parts.push('近 3 分钟 ' + hosts.length + ' 个域名');
+				parts.push('近 3 分钟 ' + groupLiveTapHosts(hosts).length + ' 个应用');
 				if (+live.total_connections > 0)
 					parts.push('共 ' + (+live.total_connections) + ' 次访问');
 			} else if (live.source === 'merged') {
@@ -7503,7 +7865,7 @@ function mount(root, api) {
 		}
 		var capped = st.data.cap && hosts.length >= st.data.cap;
 		return '每 ' + sec + ' 秒刷新 · ' + (stamp ? (stamp + ' · ') : '') +
-			'共 ' + hosts.length + (capped ? '+' : '') + ' 个域名';
+			'共 ' + groupAppRows(hosts).length + (capped ? '+' : '') + ' 个应用';
 	}
 
 	function urlHostsOf(mode) {
@@ -7702,13 +8064,77 @@ function mount(root, api) {
 
 	/* 同设备 + 同应用/分类（未分类时按主域名）合并为一个展示项，避免重复连接刷屏 */
 	function urlTapHostKey(h) {
-		var kind = h.app || h.cat || ('d:' + urlRootDomain(h.host));
-		return urlTapPrimaryDevice(h) + '|' + kind;
+		return h.app || h.cat || ('d:' + urlRootDomain(h.host));
 	}
 
 	function urlTapRowSig(h) {
 		return (+h.count || 0) + '|' + (h.last_activity || h.last || 0) + '|' + h.host + '|' +
-			(h.groupHosts ? h.groupHosts.length : 1);
+			(h.groupHosts ? h.groupHosts.length : 1) + '|' + Object.keys(h.macs || {}).length;
+	}
+
+	function groupAppRows(hosts) {
+		var map = {};
+		var groups = [];
+		(hosts || []).forEach(function(h) {
+			if (!h || !h.host)
+				return;
+			var key = h.app || h.cat || ('d:' + urlRootDomain(h.host));
+			var g = map[key];
+			if (!g) {
+				g = map[key] = {
+					groupKey: key,
+					host: h.host,
+					groupHosts: [],
+					app: h.app || '',
+					cat: h.cat || '',
+					login: h.login || 0,
+					source: h.source || '',
+					proto: h.proto || '',
+					count: 0,
+					first: 0,
+					last: 0,
+					last_activity: 0,
+					macs: {}
+				};
+				groups.push(g);
+			}
+			if (g.groupHosts.indexOf(h.host) < 0)
+				g.groupHosts.push(h.host);
+			if (!g.app && h.app)
+				g.app = h.app;
+			if (!g.cat && h.cat)
+				g.cat = h.cat;
+			if (!g.login && h.login)
+				g.login = h.login;
+			if (h.proto === 'https')
+				g.proto = 'https';
+			g.count += (+h.count || 1);
+			if ((+h.first || 0) && (!g.first || +h.first < g.first))
+				g.first = +h.first || 0;
+			if ((+h.last || 0) > g.last)
+				g.last = +h.last || 0;
+			if ((+h.last_activity || h.last || 0) > g.last_activity)
+				g.last_activity = +h.last_activity || +h.last || 0;
+			Object.keys(h.macs || {}).forEach(function(mk) {
+				var m = h.macs[mk];
+				if (!m)
+					return;
+				var k = m.mac ? String(m.mac).toLowerCase() : (mk || ('ip:' + (m.ip || '')));
+				var pm = g.macs[k];
+				if (!pm) {
+					pm = g.macs[k] = { mac: m.mac || '', ip: m.ip || '', count: 0, last: 0 };
+				}
+				pm.count += (+m.count || 0);
+				if ((+m.last || 0) > pm.last)
+					pm.last = +m.last || 0;
+				if (!pm.ip && m.ip)
+					pm.ip = m.ip;
+			});
+		});
+		groups.sort(function(a, b) {
+			return (b.last - a.last) || (b.count - a.count) || (a.host < b.host ? -1 : (a.host > b.host ? 1 : 0));
+		});
+		return groups;
 	}
 
 	function groupLiveTapHosts(hosts) {
@@ -8222,21 +8648,27 @@ function mount(root, api) {
 		});
 		var devLabel = devNames.length ? (devNames[0] + (devNames.length > 1 ? (' +' + (devNames.length - 1)) : '')) : '';
 		var devFull = devNames.join('、') + (macList.length > devNames.length ? ('（共 ' + macList.length + ' 个来源）') : '');
-		var appLabel = h.app || h.cat || '';
+		var appLabel = h.app || '';
 		var protoLabel = (isLive && h.source === 'tap' && h.proto) ? (h.proto === 'https' ? 'HTTPS' : 'HTTP') : '';
-		var subLabel = appLabel || protoLabel;
+		var subLabel = appLabel || h.cat || protoLabel;
 		if (devLabel)
 			top.appendChild(el('span', 'mf-badge-sm info mf-url-device', devLabel));
-		else if (subLabel)
-			top.appendChild(el('span', 'mf-badge-sm ' + (h.login ? 'warn' : 'info'), subLabel));
+		var titleText = appLabel || h.host;
 		var hostDef = appTimeDefByCat(h.cat);
-		var hostEl = el('strong', 'mf-url-host' + (hostDef ? ' col-' + hostDef.key : ''), h.host);
+		var hostEl = el('strong', 'mf-url-host' + (hostDef ? ' col-' + hostDef.key : ''), titleText);
 		top.appendChild(hostEl);
 		main.appendChild(top);
 		var subParts = [];
-		var subAppDef = (devLabel && appLabel) ? appTimeDefByCat(h.cat) : null;
-		if (devLabel && subLabel && !subAppDef)
+		if (appLabel) {
+			if (h.cat)
+				subParts.push(h.cat);
+			if (h.groupHosts && h.groupHosts.length > 1)
+				subParts.push(h.groupHosts.length + ' 个域名');
+			else
+				subParts.push(h.host);
+		} else if (subLabel) {
 			subParts.push(subLabel);
+		}
 		if (isLive) {
 			var dnsCount = +h.dns_count || 0;
 			var connCount = +h.conn_count || 0;
@@ -8265,17 +8697,11 @@ function mount(root, api) {
 			subParts.push(h.count + ' 次');
 		}
 		var subEl = el('div', 'mf-url-sub');
-		if (devLabel && subLabel && subAppDef) {
-			subEl.appendChild(el('span', 'mf-url-app', subLabel));
-			if (subParts.length)
-				subEl.appendChild(document.createTextNode(' · ' + subParts.join(' · ')));
-		} else {
-			subEl.textContent = subParts.join(' · ');
-		}
+		subEl.textContent = subParts.join(' · ');
 		main.appendChild(subEl);
 		var timeTs = h.last_activity || h.last || 0;
 		var timeEl = el('span', 'mf-url-time', isLive ? (timeTs ? formatClock(timeTs, true) : '') : (h.last ? formatClock(h.last, mode === 'today') : ''));
-		row.title = h.host + (h.app ? (' · ' + h.app + (h.cat ? (' / ' + h.cat) : '')) : '') + (h.login ? ' · 登录相关' : '') + (devFull ? (' · 设备 ' + devFull) : '') +
+		row.title = titleText + (h.app ? (' · ' + h.host) : '') + (h.app && h.cat ? (' / ' + h.cat) : '') + (h.login ? ' · 登录相关' : '') + (devFull ? (' · 设备 ' + devFull) : '') +
 			((h.groupHosts && h.groupHosts.length > 1) ? (' · 合并 ' + h.groupHosts.length + ' 个域名：' + h.groupHosts.join('、')) : '');
 		if (isLive) {
 			var tbits = [];
@@ -8369,7 +8795,7 @@ function mount(root, api) {
 			stopTapStream(st);
 			st.listEl.replaceChildren();
 			st.noteEl.style.display = '';
-			setText(st.noteEl, st.error ? st.error : (st.loading ? '正在读取活跃 URL…' : '暂无活跃 URL 记录'));
+			setText(st.noteEl, st.error ? st.error : (st.loading ? '正在读取实时应用…' : '暂无实时应用记录'));
 			return;
 		}
 		var hosts = urlHostsOf(st.mode);
@@ -8437,7 +8863,7 @@ function mount(root, api) {
 			return;
 		}
 		stopTapStream(st);
-		var rows = hosts.slice(0, 8).map(function(h) {
+		var rows = groupAppRows(hosts).slice(0, 8).map(function(h) {
 			return buildUrlRow(h, isLive, false, nowTs, names, st.mode);
 		});
 		st.listEl.replaceChildren.apply(st.listEl, rows);
@@ -8455,6 +8881,10 @@ function mount(root, api) {
 					(h.dns_count || 0) + ':' + (h.conn_count || 0) + ':' + (h.down || 0) + ':' + (h.up || 0) + ':' + (h.latest_start || 0);
 			}).join(',');
 			sig = 'L:' + (lv.source || '') + '|' + (lv.engine || '') + '|' + (lv.mode || '') + '|' + (lv.total_connections || 0) + '|' + (lv.dns_hosts || 0) + '|' + (lv.clash_hosts || 0) + '|' + lh.length + '|' + lhead;
+			var lc = Array.isArray(lv.clients) ? lv.clients : [];
+			sig += '~~C:' + lc.map(function(c) {
+				return (c.mac || '') + ':' + (c.hostname || '') + ':' + (c.vendor || '') + ':' + (c.model || '') + ':' + (c.os || '') + ':' + (c.ua || '') + ':' + (c.sources || 0);
+			}).join(',');
 		}
 		if (!data || !Array.isArray(data.days))
 			return sig;
@@ -8486,6 +8916,8 @@ function mount(root, api) {
 			urlState.error = '';
 			urlState.loadedAt = Date.now();
 			urlState.loading = false;
+			setClientFingerprints((next.live && next.live.clients) || []);
+			refreshClientIdentityView();
 			renderAppTimeCard();
 			if (changed) {
 				renderUrlCard();
@@ -8503,7 +8935,7 @@ function mount(root, api) {
 				return;
 			urlState.loadedAt = Date.now() - URL_REFRESH_MS + 1500;
 			urlState.loading = false;
-			urlState.error = '活跃 URL 读取失败，稍后重试';
+			urlState.error = '实时应用读取失败，稍后重试';
 			if (!urlState.data)
 				renderUrlCard();
 		});
@@ -8717,6 +9149,7 @@ function mount(root, api) {
 			: ingestSamples(s);
 
 		latest = s;
+		setClientFingerprints((urlState && urlState.data && urlState.data.live && urlState.data.live.clients) || []);
 		if (ui.renderQuickEntries)
 			ui.renderQuickEntries();
 		updateAlerts(s);

@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -32,7 +33,7 @@
 #define PACKET_IGNORE_OUTGOING 23
 #endif
 
-#define TAP_VERSION "1.0.0"
+#define TAP_VERSION "1.1.0"
 #define DEFAULT_IFACE "br-lan"
 #define DEFAULT_OUT "/tmp/maofan-url-tap.json"
 
@@ -45,6 +46,8 @@
 #define HASH_BUCKETS 1024
 #define FLOW_TTL_MS 5000
 #define RECORD_TTL 180
+#define MAX_CLIENTS 64
+#define CLIENT_TTL 86400
 
 struct flow {
 	int used;
@@ -72,9 +75,23 @@ struct record {
 	uint64_t count;
 };
 
+struct client_info {
+	int used;
+	char mac[18];
+	char hostname[128];
+	char vendor[128];
+	char model[96];
+	char os[64];
+	char ua[192];
+	uint8_t sources;
+	int64_t first;
+	int64_t last;
+};
+
 static struct flow g_flows[MAX_FLOWS];
 static int g_buckets[HASH_BUCKETS];
 static struct record g_records[MAX_RECORDS];
+static struct client_info g_clients[MAX_CLIENTS];
 static volatile sig_atomic_t g_stop = 0;
 static const char *g_iface = DEFAULT_IFACE;
 static const char *g_out = DEFAULT_OUT;
@@ -196,6 +213,471 @@ static int normalise_host(const char *raw, size_t rawlen, char *out, size_t outs
 		return 0;
 	memcpy(out, tmp, len + 1);
 	return 1;
+}
+
+static uint16_t get_be16(const uint8_t *p)
+{
+	return (uint16_t)(((uint16_t)p[0] << 8) | p[1]);
+}
+
+static void clean_text(char *dst, size_t dstsz, const char *src, size_t len)
+{
+	size_t o = 0;
+	while (len > 0 && (src[0] == ' ' || src[0] == '\t' || src[0] == '\r' || src[0] == '\n')) {
+		src++;
+		len--;
+	}
+	while (len > 0 && (src[len - 1] == ' ' || src[len - 1] == '\t' || src[len - 1] == '\r' || src[len - 1] == '\n'))
+		len--;
+	for (size_t i = 0; i < len && o + 1 < dstsz; i++) {
+		unsigned char c = (unsigned char)src[i];
+		if (c < 0x20 || c == 0x7f)
+			c = ' ';
+		if (c == '"' || c == '\\')
+			c = '\'';
+		dst[o++] = (char)c;
+	}
+	while (o > 0 && dst[o - 1] == ' ')
+		o--;
+	dst[o] = 0;
+}
+
+static struct client_info *client_get(const char *mac)
+{
+	int slot = -1;
+	int oldest = -1;
+	int64_t now = real_sec();
+	for (int i = 0; i < MAX_CLIENTS; i++) {
+		struct client_info *c = &g_clients[i];
+		if (c->used && strcmp(c->mac, mac) == 0) {
+			c->last = now;
+			return c;
+		}
+		if (!c->used && slot < 0)
+			slot = i;
+		if (c->used && (oldest < 0 || c->last < g_clients[oldest].last))
+			oldest = i;
+	}
+	if (slot < 0)
+		slot = oldest;
+	if (slot < 0)
+		return NULL;
+	struct client_info *c = &g_clients[slot];
+	memset(c, 0, sizeof(*c));
+	c->used = 1;
+	snprintf(c->mac, sizeof(c->mac), "%s", mac);
+	c->first = now;
+	c->last = now;
+	return c;
+}
+
+static void client_touch(const char *mac, uint8_t source)
+{
+	struct client_info *c = client_get(mac);
+	if (c)
+		c->sources |= source;
+}
+
+static void client_set_field(char *dst, size_t dstsz, const char *src, size_t len, int overwrite)
+{
+	char tmp[256];
+	if (!src || len == 0)
+		return;
+	if (!overwrite && dst[0])
+		return;
+	if (len >= sizeof(tmp))
+		len = sizeof(tmp) - 1;
+	clean_text(tmp, sizeof(tmp), src, len);
+	if (!tmp[0] || strcmp(tmp, "*") == 0)
+		return;
+	snprintf(dst, dstsz, "%s", tmp);
+}
+
+static void client_hint_text(const char *mac, const char *text)
+{
+	struct client_info *c = client_get(mac);
+	if (!c || !text || !text[0])
+		return;
+	char low[256];
+	size_t n = strlen(text);
+	if (n >= sizeof(low))
+		n = sizeof(low) - 1;
+	for (size_t i = 0; i < n; i++)
+		low[i] = (char)tolower((unsigned char)text[i]);
+	low[n] = 0;
+
+	if (strstr(low, "iphone")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "iPhone", 6, 0);
+		client_set_field(c->os, sizeof(c->os), "iOS", 3, 0);
+	} else if (strstr(low, "ipad")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "iPad", 4, 0);
+		client_set_field(c->os, sizeof(c->os), "iPadOS", 6, 0);
+	} else if (strstr(low, "macbook")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "MacBook", 7, 0);
+		client_set_field(c->os, sizeof(c->os), "macOS", 5, 0);
+	} else if (strstr(low, "imac") || strstr(low, "mac-mini") || strstr(low, "macmini")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "Mac", 3, 0);
+		client_set_field(c->os, sizeof(c->os), "macOS", 5, 0);
+	} else if (strstr(low, "homepod")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "HomePod", 7, 0);
+		client_set_field(c->os, sizeof(c->os), "audioOS", 7, 0);
+	} else if (strstr(low, "apple tv") || strstr(low, "appletv")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->model, sizeof(c->model), "Apple TV", 8, 0);
+		client_set_field(c->os, sizeof(c->os), "tvOS", 4, 0);
+	} else if (strstr(low, "huawei") || strstr(low, "harmonyos")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "华为", 6, 0);
+		if (strstr(low, "harmonyos"))
+			client_set_field(c->os, sizeof(c->os), "HarmonyOS", 9, 0);
+	} else if (strstr(low, "honor")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "荣耀", 6, 0);
+	} else if (strstr(low, "xiaomi") || strstr(low, "redmi") || strstr(low, "miio")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "小米", 6, 0);
+	} else if (strstr(low, "oppo") || strstr(low, "realme")) {
+		client_set_field(c->vendor, sizeof(c->vendor), strstr(low, "realme") ? "realme" : "OPPO",
+		                 strstr(low, "realme") ? 6 : 4, 0);
+	} else if (strstr(low, "vivo")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "vivo", 4, 0);
+	} else if (strstr(low, "oneplus")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "OnePlus", 7, 0);
+	} else if (strstr(low, "samsung") || strstr(low, "sm-")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Samsung", 7, 0);
+	} else if (strstr(low, "googlecast") || strstr(low, "chromecast") || strstr(low, "google tv")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Google", 6, 0);
+	} else if (strstr(low, "sony") || strstr(low, "bravia")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Sony", 4, 0);
+	}
+
+	if (strstr(low, "android tv") || strstr(low, "google tv")) {
+		client_set_field(c->os, sizeof(c->os), "Android TV", 10, 0);
+	} else if (strstr(low, "android")) {
+		const char *ap = strstr(low, "android");
+		const char *num = ap + 7;
+		while (*num == ' ' || *num == '-' || *num == '/')
+			num++;
+		char osbuf[32];
+		int k = snprintf(osbuf, sizeof(osbuf), "Android");
+		while (*num && ((*num >= '0' && *num <= '9') || *num == '.') && k < (int)sizeof(osbuf) - 2)
+			osbuf[k++] = *num++;
+		osbuf[k] = 0;
+		client_set_field(c->os, sizeof(c->os), osbuf, strlen(osbuf), 0);
+	} else if (strstr(low, "iphone os")) {
+		client_set_field(c->os, sizeof(c->os), "iOS", 3, 0);
+	} else if (strstr(low, "windows nt") || strstr(low, "microsoft-windows") || strstr(low, "msft")) {
+		client_set_field(c->os, sizeof(c->os), "Windows", 7, 0);
+	} else if (strstr(low, "mac os x") || strstr(low, "macintosh")) {
+		client_set_field(c->vendor, sizeof(c->vendor), "Apple", 5, 0);
+		client_set_field(c->os, sizeof(c->os), "macOS", 5, 0);
+	} else if (strstr(low, "linux") || strstr(low, "ubuntu") || strstr(low, "openwrt")) {
+		client_set_field(c->os, sizeof(c->os), "Linux", 5, 0);
+	}
+}
+
+static void client_hint_slice(const char *mac, const char *src, size_t len)
+{
+	char tmp[256];
+	if (!src || len == 0)
+		return;
+	if (len >= sizeof(tmp))
+		len = sizeof(tmp) - 1;
+	clean_text(tmp, sizeof(tmp), src, len);
+	if (tmp[0])
+		client_hint_text(mac, tmp);
+}
+
+static void parse_user_agent(const char *mac, const char *ua, size_t ualen)
+{
+	if (!mac || !ua || ualen < 4)
+		return;
+	struct client_info *c = client_get(mac);
+	if (!c)
+		return;
+	c->sources |= 8;
+	client_set_field(c->ua, sizeof(c->ua), ua, ualen, 1);
+	client_hint_text(mac, c->ua);
+
+	char low[192];
+	size_t n = strlen(c->ua);
+	if (n >= sizeof(low))
+		n = sizeof(low) - 1;
+	for (size_t i = 0; i < n; i++)
+		low[i] = (char)tolower((unsigned char)c->ua[i]);
+	low[n] = 0;
+
+	const char *android = strstr(low, "android ");
+	if (android) {
+		const char *semi_low = strchr(android, ';');
+		if (semi_low) {
+			size_t semi_off = (size_t)(semi_low - low) + 1;
+			const char *semi = c->ua + semi_off;
+			while (*semi == ' ')
+				semi++;
+			const char *build_low = strstr(semi_low, " build/");
+			const char *build_orig = build_low ? (c->ua + (size_t)(build_low - low)) : NULL;
+			size_t mlen = build_low ? (size_t)(build_orig - semi) : 0;
+			if (mlen == 0) {
+				const char *end = strchr(semi, ')');
+				if (end)
+					mlen = (size_t)(end - semi);
+			}
+			while (mlen > 0 && semi[mlen - 1] == ' ')
+				mlen--;
+			if (mlen >= 2 && mlen < 64) {
+				char model[64];
+				clean_text(model, sizeof(model), semi, mlen);
+				if (model[0] && !strstr(model, "wv") && strcmp(model, "K") != 0)
+					snprintf(c->model, sizeof(c->model), "%s", model);
+			}
+		}
+	}
+}
+
+static void parse_dhcp(const uint8_t *p, size_t n, const char *mac)
+{
+	if (n < 240 || p[0] != 1)
+		return;
+	if (!(p[236] == 0x63 && p[237] == 0x82 && p[238] == 0x53 && p[239] == 0x63))
+		return;
+	struct client_info *c = client_get(mac);
+	if (!c)
+		return;
+	c->sources |= 1;
+	size_t off = 240;
+	while (off < n) {
+		uint8_t code = p[off++];
+		if (code == 0)
+			continue;
+		if (code == 255 || off >= n)
+			break;
+		uint8_t olen = p[off++];
+		if (off + olen > n)
+			break;
+		const char *v = (const char *)(p + off);
+		if (code == 12) {
+			client_set_field(c->hostname, sizeof(c->hostname), v, olen, 1);
+			client_hint_text(mac, c->hostname);
+		} else if (code == 60) {
+			client_set_field(c->vendor, sizeof(c->vendor), v, olen, 0);
+			client_hint_slice(mac, v, olen);
+		} else if (code == 55 && olen > 0) {
+			/* parameter request list is intentionally not persisted */
+		}
+		off += olen;
+	}
+}
+
+static int dns_read_name(const uint8_t *pkt, size_t len, size_t off, char *out, size_t outsz, size_t *next_off)
+{
+	size_t pos = off, o = 0, end = off;
+	int jumped = 0, guard = 0;
+	while (pos < len && guard++ < 64) {
+		uint8_t l = pkt[pos];
+		if (l == 0) {
+			if (!jumped)
+				end = pos + 1;
+			break;
+		}
+		if ((l & 0xc0) == 0xc0) {
+			if (pos + 1 >= len)
+				return 0;
+			if (!jumped)
+				end = pos + 2;
+			size_t ptr = (size_t)(((size_t)(l & 0x3f)) << 8) | pkt[pos + 1];
+			if (ptr >= len)
+				return 0;
+			pos = ptr;
+			jumped = 1;
+			continue;
+		}
+		if (l > 63 || pos + 1 + l > len)
+			return 0;
+		if (o && o + 1 < outsz)
+			out[o++] = '.';
+		for (size_t i = 0; i < l && o + 1 < outsz; i++) {
+			unsigned char ch = pkt[pos + 1 + i];
+			if (ch < 0x20 || ch >= 0x7f || ch == '"' || ch == '\\')
+				ch = '_';
+			out[o++] = (char)ch;
+		}
+		pos += 1 + l;
+		if (!jumped)
+			end = pos;
+	}
+	if (o == 0)
+		return 0;
+	out[o] = 0;
+	if (next_off)
+		*next_off = end;
+	return 1;
+}
+
+static void strip_local_suffix(char *s)
+{
+	size_t n = strlen(s);
+	if (n > 6 && strcmp(s + n - 6, ".local") == 0) {
+		s[n - 6] = 0;
+		return;
+	}
+	char *dot = strrchr(s, '.');
+	if (dot && dot != s)
+		*dot = 0;
+}
+
+static void client_mdns_name(const char *mac, const char *name, int is_ptr)
+{
+	if (!name || !name[0])
+		return;
+	char buf[256];
+	snprintf(buf, sizeof(buf), "%s", name);
+	client_hint_text(mac, buf);
+	if (is_ptr)
+		return;
+	strip_local_suffix(buf);
+	if (!buf[0] || buf[0] == '_')
+		return;
+	struct client_info *c = client_get(mac);
+	if (!c)
+		return;
+	if (!c->hostname[0])
+		snprintf(c->hostname, sizeof(c->hostname), "%s", buf);
+}
+
+static void client_txt_item(const char *mac, const char *item, size_t len)
+{
+	if (len < 3 || len >= 250)
+		return;
+	char tmp[256];
+	clean_text(tmp, sizeof(tmp), item, len);
+	char *eq = strchr(tmp, '=');
+	if (!eq)
+		return;
+	*eq++ = 0;
+	for (char *k = tmp; *k; k++)
+		*k = (char)tolower((unsigned char)*k);
+	char *v = eq;
+	while (*v == ' ')
+		v++;
+	if (!v[0])
+		return;
+	struct client_info *c = client_get(mac);
+	if (!c)
+		return;
+	if (strcmp(tmp, "model") == 0 || strcmp(tmp, "md") == 0 ||
+	    strcmp(tmp, "modelname") == 0 || strcmp(tmp, "model_name") == 0 ||
+	    strcmp(tmp, "usb_mdl") == 0 || strcmp(tmp, "am") == 0) {
+		snprintf(c->model, sizeof(c->model), "%s", v);
+		client_hint_text(mac, v);
+	} else if (strcmp(tmp, "os") == 0 || strcmp(tmp, "osxver") == 0 ||
+	           strcmp(tmp, "osver") == 0 || strcmp(tmp, "sw") == 0) {
+		if (strcmp(tmp, "osxver") == 0 && v[0] >= '0' && v[0] <= '9')
+			snprintf(c->os, sizeof(c->os), "macOS %s", v);
+		else
+			snprintf(c->os, sizeof(c->os), "%s", v);
+	} else if (strcmp(tmp, "usb_mfg") == 0 || strcmp(tmp, "manufacturer") == 0) {
+		snprintf(c->vendor, sizeof(c->vendor), "%s", v);
+	} else if (strcmp(tmp, "name") == 0 || strcmp(tmp, "fn") == 0) {
+		if (!c->hostname[0])
+			snprintf(c->hostname, sizeof(c->hostname), "%s", v);
+	} else {
+		client_hint_text(mac, v);
+	}
+}
+
+static void parse_mdns(const uint8_t *p, size_t n, const char *mac)
+{
+	if (n < 12)
+		return;
+	uint16_t qd = get_be16(p + 4);
+	uint16_t an = get_be16(p + 6);
+	uint16_t ns = get_be16(p + 8);
+	uint16_t ar = get_be16(p + 10);
+	client_touch(mac, 2);
+	size_t off = 12;
+	char name[256], target[256];
+	for (uint16_t i = 0; i < qd && off < n; i++) {
+		if (!dns_read_name(p, n, off, name, sizeof(name), &off))
+			return;
+		client_mdns_name(mac, name, 1);
+		if (off + 4 > n)
+			return;
+		off += 4;
+	}
+	uint32_t total = (uint32_t)an + ns + ar;
+	for (uint32_t i = 0; i < total && off + 10 <= n; i++) {
+		if (!dns_read_name(p, n, off, name, sizeof(name), &off))
+			break;
+		if (off + 10 > n)
+			break;
+		uint16_t type = get_be16(p + off);
+		uint16_t rdlen = get_be16(p + off + 8);
+		off += 10;
+		if (off + rdlen > n)
+			break;
+		client_mdns_name(mac, name, 0);
+		if (type == 12) { /* PTR */
+			if (dns_read_name(p, n, off, target, sizeof(target), NULL))
+				client_mdns_name(mac, target, 0);
+		} else if (type == 33 && rdlen >= 7) { /* SRV */
+			if (dns_read_name(p, n, off + 6, target, sizeof(target), NULL))
+				client_mdns_name(mac, target, 0);
+		} else if (type == 16) { /* TXT */
+			size_t pos = off, end = off + rdlen;
+			while (pos < end) {
+				size_t slen = p[pos++];
+				if (pos + slen > end)
+					break;
+				client_txt_item(mac, (const char *)(p + pos), slen);
+				pos += slen;
+			}
+		}
+		off += rdlen;
+	}
+}
+
+static void parse_ssdp(const uint8_t *p, size_t n, const char *mac)
+{
+	size_t pos = 0;
+	int touched = 0;
+	while (pos < n) {
+		size_t end = pos;
+		while (end < n && p[end] != '\n')
+			end++;
+		size_t e = end;
+		while (e > pos && (p[e - 1] == '\r' || p[e - 1] == ' '))
+			e--;
+		if (e > pos) {
+			size_t len = e - pos;
+			const char *line = (const char *)(p + pos);
+			const char *v = NULL;
+			if (len > 11 && (line[0] == 'U' || line[0] == 'u') && strncasecmp(line, "user-agent:", 11) == 0)
+				v = line + 11;
+			else if (len > 7 && strncasecmp(line, "server:", 7) == 0)
+				v = line + 7;
+			if (v) {
+				while ((size_t)(v - line) < len && (*v == ' ' || *v == '\t'))
+					v++;
+				size_t vlen = len - (size_t)(v - line);
+				if (vlen >= 4) {
+					struct client_info *c = client_get(mac);
+					if (c) {
+						c->sources |= 4;
+						if (!c->ua[0])
+							client_set_field(c->ua, sizeof(c->ua), v, vlen, 1);
+						client_hint_slice(mac, v, vlen);
+						touched = 1;
+					}
+				}
+			}
+		}
+		pos = end + 1;
+	}
+	if (touched)
+		(void)0;
 }
 
 static int parse_client_hello(const uint8_t *p, size_t n, char *host, size_t hostsz)
@@ -326,8 +808,11 @@ static int starts_http_method(const uint8_t *b, size_t n)
 }
 
 /* Returns 1 host found, 0 need more bytes, -1 invalid/not HTTP */
-static int parse_http(const uint8_t *buf, size_t len, char *host, size_t hostsz)
+static int parse_http(const uint8_t *buf, size_t len, char *host, size_t hostsz,
+                      char *ua, size_t uasz)
 {
+	if (ua && uasz)
+		ua[0] = 0;
 	int m = starts_http_method(buf, len);
 	if (m == 0)
 		return -1;
@@ -349,6 +834,7 @@ static int parse_http(const uint8_t *buf, size_t len, char *host, size_t hostsz)
 			return -1;
 		return 0;
 	}
+	int got_host = 0;
 	size_t pos = 0;
 	while (pos < hdr_end) {
 		size_t line_start = pos;
@@ -362,7 +848,7 @@ static int parse_http(const uint8_t *buf, size_t len, char *host, size_t hostsz)
 			size_t p = line_start;
 			while (p < le && (buf[p] == ' ' || buf[p] == '\t'))
 				p++;
-			if (le - p >= 5 &&
+			if (!got_host && le - p >= 5 &&
 			    (buf[p] | 0x20) == 'h' && (buf[p + 1] | 0x20) == 'o' &&
 			    (buf[p + 2] | 0x20) == 's' && (buf[p + 3] | 0x20) == 't' &&
 			    buf[p + 4] == ':') {
@@ -381,17 +867,27 @@ static int parse_http(const uint8_t *buf, size_t len, char *host, size_t hostsz)
 					}
 				}
 				if (normalise_host((const char *)(buf + p), vlen, host, hostsz))
-					return 1;
-				return -1;
+					got_host = 1;
+			} else if (ua && uasz && le - p >= 11 &&
+			           strncasecmp((const char *)(buf + p), "user-agent:", 11) == 0) {
+				p += 11;
+				while (p < le && (buf[p] == ' ' || buf[p] == '\t'))
+					p++;
+				size_t vlen = le - p;
+				if (vlen > 0)
+					clean_text(ua, uasz, (const char *)(buf + p), vlen);
 			}
 		}
 		pos = line_end + 1;
 	}
-	return -1;
+	return got_host ? 1 : -1;
 }
 
-static int flow_try_parse(struct flow *f, char *host, size_t hostsz, uint8_t *proto)
+static int flow_try_parse(struct flow *f, char *host, size_t hostsz, uint8_t *proto,
+                          char *ua, size_t uasz)
 {
+	if (ua && uasz)
+		ua[0] = 0;
 	if (f->len == 0)
 		return 0;
 	if (f->buf[0] == 0x16) {
@@ -400,7 +896,7 @@ static int flow_try_parse(struct flow *f, char *host, size_t hostsz, uint8_t *pr
 			*proto = 2;
 		return r;
 	}
-	int r = parse_http(f->buf, f->len, host, hostsz);
+	int r = parse_http(f->buf, f->len, host, hostsz, ua, uasz);
 	if (r == 1)
 		*proto = 1;
 	return r;
@@ -451,6 +947,20 @@ static void record_event(const char *host, const char *mac, const char *ip, uint
 	r->count = 1;
 }
 
+static void json_str(FILE *fp, const char *s)
+{
+	fputc('"', fp);
+	for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+		if (*p == '"' || *p == '\\')
+			fprintf(fp, "\\%c", *p);
+		else if (*p < 0x20)
+			fprintf(fp, "\\u%04x", *p);
+		else
+			fputc(*p, fp);
+	}
+	fputc('"', fp);
+}
+
 static void write_output(void)
 {
 	int64_t now = real_sec();
@@ -489,7 +999,7 @@ static void write_output(void)
 	FILE *fp = fopen(tmp, "w");
 	if (!fp)
 		return;
-	fprintf(fp, "{\"time\":%lld,\"source\":\"tap\",\"engine\":\"用户态抓包 · HTTP Host / TLS SNI\","
+	fprintf(fp, "{\"time\":%lld,\"source\":\"tap\",\"engine\":\"用户态抓包 · HTTP Host / TLS SNI / 设备指纹\","
 	            "\"mode\":\"tap\",\"interface\":\"%s\",\"running\":1,\"total_hosts\":%d,"
 	            "\"total_connections\":%llu,\"hosts\":[",
 	        (long long)now, g_iface, n, (unsigned long long)total);
@@ -505,6 +1015,34 @@ static void write_output(void)
 		        r->proto == 2 ? "https" : "http", (unsigned long long)r->count,
 		        r->mac, r->ip, (long long)r->first, (long long)r->last,
 		        (long long)r->last, (unsigned long long)r->count);
+	}
+	fprintf(fp, "],\"clients\":[");
+	int cfirst = 1;
+	for (int i = 0; i < MAX_CLIENTS; i++) {
+		struct client_info *c = &g_clients[i];
+		if (!c->used)
+			continue;
+		if (now - c->last > CLIENT_TTL) {
+			c->used = 0;
+			continue;
+		}
+		if (!cfirst)
+			fputc(',', fp);
+		cfirst = 0;
+		fprintf(fp, "{\"mac\":");
+		json_str(fp, c->mac);
+		fprintf(fp, ",\"hostname\":");
+		json_str(fp, c->hostname);
+		fprintf(fp, ",\"vendor\":");
+		json_str(fp, c->vendor);
+		fprintf(fp, ",\"model\":");
+		json_str(fp, c->model);
+		fprintf(fp, ",\"os\":");
+		json_str(fp, c->os);
+		fprintf(fp, ",\"ua\":");
+		json_str(fp, c->ua);
+		fprintf(fp, ",\"sources\":%u,\"first\":%lld,\"last\":%lld}",
+		        (unsigned)c->sources, (long long)c->first, (long long)c->last);
 	}
 	fprintf(fp, "]}\n");
 	fclose(fp);
@@ -629,14 +1167,42 @@ static void flow_feed(struct flow *f, uint32_t seq, const uint8_t *payload, size
 		f->next_seq = seq + (uint32_t)plen;
 	}
 	char host[MAX_HOST];
+	char ua[192];
 	uint8_t proto = 0;
-	int r = flow_try_parse(f, host, sizeof(host), &proto);
+	int r = flow_try_parse(f, host, sizeof(host), &proto, ua, sizeof(ua));
 	if (r == 1) {
 		record_event(host, mac, ip, proto);
+		if (ua[0])
+			parse_user_agent(mac, ua, strlen(ua));
 		flow_free((int)(f - g_flows));
 	} else if (r < 0 || f->len >= MAX_FLOW_BUF) {
 		flow_free((int)(f - g_flows));
 	}
+}
+
+static void process_udp(const uint8_t *udp, size_t ulen, int is6,
+                        const uint8_t *src, const uint8_t *dst,
+                        const char *mac)
+{
+	(void)is6;
+	(void)dst;
+	if (ulen < 8)
+		return;
+	uint16_t sport = get_be16(udp);
+	uint16_t dport = get_be16(udp + 2);
+	const uint8_t *pl = udp + 8;
+	size_t plen = ulen - 8;
+	char ipstr[64] = "";
+	if (sport == 68 || dport == 68 || sport == 67 || dport == 67) {
+		if (sport == 68 || dport == 67)
+			parse_dhcp(pl, plen, mac);
+	} else if (sport == 5353 || dport == 5353) {
+		parse_mdns(pl, plen, mac);
+	} else if (sport == 1900 || dport == 1900) {
+		parse_ssdp(pl, plen, mac);
+	}
+	(void)src;
+	(void)ipstr;
 }
 
 static void process_packet(const uint8_t *pkt, size_t n, int64_t now_ms)
@@ -669,9 +1235,19 @@ static void process_packet(const uint8_t *pkt, size_t n, int64_t now_ms)
 		if ((ip[0] >> 4) != 4)
 			return;
 		size_t ihl = (size_t)(ip[0] & 0x0f) * 4;
-		if (ihl < 20 || n < l3 + ihl + 20)
+		if (ihl < 20 || n < l3 + ihl)
 			return;
+		if (ip[9] == 17) { /* UDP: DHCP / mDNS / SSDP */
+			memset(src, 0, sizeof(src));
+			memset(dst, 0, sizeof(dst));
+			memcpy(src, ip + 12, 4);
+			memcpy(dst, ip + 16, 4);
+			process_udp(ip + ihl, n - l3 - ihl, 0, src, dst, mac);
+			return;
+		}
 		if (ip[9] != 6) /* TCP */
+			return;
+		if (n < l3 + ihl + 20)
 			return;
 		uint32_t d = ((uint32_t)ip[16] << 24) | ((uint32_t)ip[17] << 16) |
 		             ((uint32_t)ip[18] << 8) | ip[19];
@@ -691,8 +1267,6 @@ static void process_packet(const uint8_t *pkt, size_t n, int64_t now_ms)
 			return;
 		memcpy(src, ip + 8, 16);
 		memcpy(dst, ip + 24, 16);
-		if (ipv6_is_local(dst))
-			return;
 		uint8_t nh = ip[6];
 		size_t off = l3 + 40;
 		while (nh == 0 || nh == 43 || nh == 60) {
@@ -707,6 +1281,12 @@ static void process_packet(const uint8_t *pkt, size_t n, int64_t now_ms)
 		if (nh == 44) { /* fragment: skip non-first fragments; no ext parsing */
 			return;
 		}
+		if (nh == 17) {
+			process_udp(pkt + off, n - off, 1, src, dst, mac);
+			return;
+		}
+		if (ipv6_is_local(dst))
+			return;
 		if (nh != 6)
 			return;
 		if (n < off + 20)
@@ -746,34 +1326,134 @@ static void process_packet(const uint8_t *pkt, size_t n, int64_t now_ms)
 	flow_feed(&g_flows[fi], seq, tcp + doff, plen, mac, ipstr);
 }
 
+enum {
+	BPF_L_V4, BPF_L_V6, BPF_L_TCP4, BPF_L_UDP4, BPF_L_TCP6, BPF_L_UDP6,
+	BPF_L_ACCEPT, BPF_L_REJECT, BPF_L_COUNT
+};
+
+struct bpf_build {
+	struct sock_filter code[64];
+	int n;
+	int label[BPF_L_COUNT];
+	struct { int idx; int jt; int label; } fix[64];
+	int nf;
+};
+
+static void bb_stmt(struct bpf_build *b, uint16_t code, uint32_t k)
+{
+	if (b->n >= 64)
+		return;
+	b->code[b->n].code = code;
+	b->code[b->n].jt = 0;
+	b->code[b->n].jf = 0;
+	b->code[b->n].k = k;
+	b->n++;
+}
+
+static void bb_jump(struct bpf_build *b, uint32_t k, int jt_label, int jf_label)
+{
+	if (b->n >= 64)
+		return;
+	int idx = b->n++;
+	b->code[idx].code = BPF_JMP | BPF_JEQ | BPF_K;
+	b->code[idx].jt = 0;
+	b->code[idx].jf = 0;
+	b->code[idx].k = k;
+	if (jt_label >= 0 && b->nf < 64) {
+		b->fix[b->nf].idx = idx;
+		b->fix[b->nf].jt = 1;
+		b->fix[b->nf].label = jt_label;
+		b->nf++;
+	}
+	if (jf_label >= 0 && b->nf < 64) {
+		b->fix[b->nf].idx = idx;
+		b->fix[b->nf].jt = 0;
+		b->fix[b->nf].label = jf_label;
+		b->nf++;
+	}
+}
+
+static void bb_mark(struct bpf_build *b, int label)
+{
+	b->label[label] = b->n;
+}
+
+static void bb_udp_ports(struct bpf_build *b, int kbase, int indirect)
+{
+	static const uint32_t ports[] = { 67, 68, 5353, 1900, 5355, 137 };
+	for (size_t i = 0; i < sizeof(ports) / sizeof(ports[0]); i++)
+		bb_jump(b, ports[i], BPF_L_ACCEPT, i + 1 < sizeof(ports) / sizeof(ports[0]) ? -1 : BPF_L_REJECT);
+	(void)kbase;
+	(void)indirect;
+}
+
+static int build_bpf(struct bpf_build *b)
+{
+	memset(b, 0, sizeof(*b));
+
+	/* Ethernet type dispatch */
+	bb_stmt(b, BPF_LD | BPF_H | BPF_ABS, 12);
+	bb_jump(b, 0x0800, BPF_L_V4, BPF_L_V6);
+
+	bb_mark(b, BPF_L_V4);
+	bb_stmt(b, BPF_LD | BPF_B | BPF_ABS, 23);
+	bb_jump(b, 6, BPF_L_TCP4, -1);
+	bb_jump(b, 17, BPF_L_UDP4, BPF_L_REJECT);
+
+	bb_mark(b, BPF_L_TCP4);
+	bb_stmt(b, BPF_LDX | BPF_B | BPF_MSH, 14);
+	bb_stmt(b, BPF_LD | BPF_H | BPF_IND, 16);
+	bb_jump(b, 80, BPF_L_ACCEPT, -1);
+	bb_jump(b, 443, BPF_L_ACCEPT, BPF_L_REJECT);
+
+	bb_mark(b, BPF_L_UDP4);
+	bb_stmt(b, BPF_LDX | BPF_B | BPF_MSH, 14);
+	bb_stmt(b, BPF_LD | BPF_H | BPF_IND, 16);
+	bb_udp_ports(b, 0, 1);
+
+	bb_mark(b, BPF_L_V6);
+	bb_stmt(b, BPF_LD | BPF_H | BPF_ABS, 12);
+	bb_jump(b, 0x86dd, -1, BPF_L_REJECT);
+	bb_stmt(b, BPF_LD | BPF_B | BPF_ABS, 20);
+	bb_jump(b, 6, BPF_L_TCP6, -1);
+	bb_jump(b, 17, BPF_L_UDP6, BPF_L_REJECT);
+
+	bb_mark(b, BPF_L_TCP6);
+	bb_stmt(b, BPF_LD | BPF_H | BPF_ABS, 56);
+	bb_jump(b, 80, BPF_L_ACCEPT, -1);
+	bb_jump(b, 443, BPF_L_ACCEPT, BPF_L_REJECT);
+
+	bb_mark(b, BPF_L_UDP6);
+	bb_stmt(b, BPF_LD | BPF_H | BPF_ABS, 56);
+	bb_udp_ports(b, 0, 0);
+
+	bb_mark(b, BPF_L_ACCEPT);
+	bb_stmt(b, BPF_RET | BPF_K, 0xffff);
+	bb_mark(b, BPF_L_REJECT);
+	bb_stmt(b, BPF_RET | BPF_K, 0);
+
+	for (int i = 0; i < b->nf; i++) {
+		int off = b->label[b->fix[i].label] - (b->fix[i].idx + 1);
+		if (off < 0 || off > 255)
+			return -1;
+		if (b->fix[i].jt)
+			b->code[b->fix[i].idx].jt = (uint8_t)off;
+		else
+			b->code[b->fix[i].idx].jf = (uint8_t)off;
+	}
+	if (b->n <= 0 || b->n > 64)
+		return -1;
+	return 0;
+}
+
 static int attach_bpf(int fd)
 {
-	/*
-	 * Ethernet + optional nothing:
-	 * accept IPv4 TCP with dport 80/443, and IPv6 (next-header TCP) dport 80/443.
-	 */
-	struct sock_filter code[] = {
-		BPF_STMT(BPF_LD | BPF_H | BPF_ABS, 12),                   /* 0: ethertype */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 0x0800, 0, 8),        /* 1: -> IPv4(2) or IPv6(10) */
-		BPF_STMT(BPF_LD | BPF_B | BPF_ABS, 23),                   /* 2: IPv4 proto */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 6, 0, 4),             /* 3: TCP -> 4 or reject(8) */
-		BPF_STMT(BPF_LDX | BPF_B | BPF_MSH, 14),                  /* 4: X = IPv4 header len */
-		BPF_STMT(BPF_LD | BPF_H | BPF_IND, 16),                   /* 5: dport */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 80, 2, 0),            /* 6: -> accept(9) */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 443, 1, 0),           /* 7: -> accept(9) */
-		BPF_STMT(BPF_RET | BPF_K, 0),                             /* 8: reject */
-		BPF_STMT(BPF_RET | BPF_K, 0xffff),                        /* 9: accept */
-		BPF_STMT(BPF_LD | BPF_B | BPF_ABS, 20),                   /* 10: IPv6 next header */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 6, 0, 3),             /* 11: TCP -> 12 or reject(15) */
-		BPF_STMT(BPF_LD | BPF_H | BPF_ABS, 56),                   /* 12: dport */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 80, 2, 0),            /* 13: -> accept(16) */
-		BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 443, 1, 0),           /* 14: -> accept(16) */
-		BPF_STMT(BPF_RET | BPF_K, 0),                             /* 15: reject */
-		BPF_STMT(BPF_RET | BPF_K, 0xffff),                        /* 16: accept */
-	};
+	struct bpf_build b;
+	if (build_bpf(&b) < 0)
+		return -1;
 	struct sock_fprog prog;
-	prog.len = (unsigned short)(sizeof(code) / sizeof(code[0]));
-	prog.filter = code;
+	prog.len = (unsigned short)b.n;
+	prog.filter = b.code;
 	return setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof(prog));
 }
 

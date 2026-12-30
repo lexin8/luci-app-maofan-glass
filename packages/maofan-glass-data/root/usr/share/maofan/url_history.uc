@@ -18,32 +18,36 @@ let mac = lc(trim('' + (req?.mac ?? '')));
 mac = replace(mac, /-/g, ':');
 let resp = { time: time(), mac: mac, keep_days: 7, days: [], apps: {} };
 
-let APP_RULES = [];
-let KB_RAW = fs.readfile('/usr/share/maofan/app-domains.json');
-if (KB_RAW) {
+let APP_MAP = {};
+for (let kf in ['/etc/maofan/app-domains.online.json', '/usr/share/maofan/app-domains.json']) {
+	let KB_RAW = fs.readfile(kf);
+	if (!KB_RAW)
+		continue;
 	let kb = parse_json(KB_RAW);
-	if (type(kb?.apps) == 'object') {
+	if (type(kb?.apps) == 'object' && length(keys(kb.apps)) > 0) {
 		for (let app, v in kb.apps) {
 			if (type(v?.domains) != 'array')
 				continue;
 			for (let d in v.domains) {
 				let sfx = lc(trim('' + d));
-				if (length(sfx))
-					push(APP_RULES, { suffix: sfx, app: app, cat: (v.cat ?? '') });
+				if (length(sfx) && !APP_MAP[sfx])
+					APP_MAP[sfx] = { suffix: sfx, app: app, cat: (v.cat ?? '') };
 			}
 		}
-		sort(APP_RULES, (a, b) => length(b.suffix) - length(a.suffix));
+		break;
 	}
 }
 
 function url_app_of(host) {
-	for (let r in APP_RULES) {
-		let s = r.suffix;
-		if (host == s)
+	let h = lc(trim('' + (host ?? '')));
+	while (length(h)) {
+		let r = APP_MAP[h];
+		if (r)
 			return r;
-		let tail = '.' + s;
-		if (length(host) > length(tail) && substr(host, length(host) - length(tail)) == tail)
-			return r;
+		let dot = index(h, '.');
+		if (dot < 0)
+			break;
+		h = substr(h, dot + 1);
 	}
 	return null;
 }
