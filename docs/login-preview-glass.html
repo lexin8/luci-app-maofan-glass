@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-darkmode="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>OpenWrt - 液态玻璃登录预览（GHN UI 风格）· MaoFan Glass</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjYgMTg0Ij48cGF0aCBmaWxsPSIjMWYyMzI4IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMDcuMyA1LjBRMTEzLjQgMi4wIDExOC44IDE2LjRRMTI0LjEgMzAuOCAxMzIuNSAzNy41UTE0MC45IDQ0LjIgMTQ0LjQgNDguMlExNDcuOSA1Mi4yIDE1Mi45IDYwLjdRMTU4LjAgNjkuMiAxNjEuMCA3OS44UTE2NC4wIDkwLjQgMTY0LjAgMTAxLjVRMTY0LjAgMTEyLjYgMTYzLjAgMTE3LjZRMTYyLjAgMTIyLjcgMTU3LjUgMTMzLjJRMTUzLjAgMTQzLjggMTQ5LjQgMTQ4LjhRMTQ1LjkgMTUzLjggMTM0LjggMTYyLjlRMTIzLjggMTcyLjAgMTE4LjggMTc0LjVRMTEzLjggMTc3LjAgMTA0LjIgMTc5LjVROTQuNiAxODIuMCA4My4wIDE4Mi4wUTcxLjQgMTgyLjAgNjQuOSAxODAuNVE1OC4zIDE3OS4wIDUwLjMgMTc1LjVRNDIuMiAxNzIuMCAzNy43IDE2OC45UTMzLjIgMTY1LjkgMjMuNiAxNTUuM1ExNC4wIDE0NC44IDEwLjAgMTM2LjJRNi4wIDEyNy43IDQuMCAxMTcuNlEyLjAgMTA3LjYgMi41IDk4LjBRMy4wIDg4LjQgNC41IDgyLjRRNi4wIDc2LjMgOS42IDY4LjJRMTMuMSA2MC4yIDE5LjEgNTIuNlEyNS4yIDQ1LjEgMjcuMiA0NC4xUTI5LjMgNDMuMCAzMi45IDQzLjBRMzYuNiA0My4wIDM5LjIgNDUuMVE0MS45IDQ3LjIgNDIuNCA1Mi4wUTQzLjAgNTYuOCAzNy4wIDY1LjBRMzEuMCA3My4yIDI3LjUgODQuM1EyNC4wIDk1LjQgMjQuNSAxMDUuMVEyNS4wIDExNC43IDI3LjAgMTIxLjJRMjkuMCAxMjcuOCAzMC40IDEyOS40UTMxLjggMTMxLjAgMzUuNCAxMjIuMVEzOS4wIDExMy4yIDQ1LjEgMTA1LjJRNTEuMiA5Ny4xIDU0LjcgOTUuMVE1OC4yIDkzLjAgNjAuNSA5My4wUTYyLjggOTMuMCA2NS4zIDk1LjFRNjcuOSA5Ny4yIDY5LjMgMTAwLjZRNzAuNyAxMDQuMCA3MS40IDEwMC42UTcyLjAgOTcuMiA3NS41IDkzLjBRNzkuMCA4OC43IDczLjYgODUuOFE2OC4yIDgyLjkgNjUuMCA3OS41UTYxLjggNzYuMSA2MC41IDc2LjBRNTkuMiA3NS45IDU1LjYgNzIuOVE1Mi4xIDY5LjggNTAuMCA2NC43UTQ4LjAgNTkuNiA0OC4wIDU2LjRRNDguMCA1My4zIDQ5LjYgNDguN1E1MS4xIDQ0LjIgNjAuNiAzNC42UTcwLjIgMjUuMSA3NS43IDIzLjFRODEuMyAyMS4wIDg2LjUgMjEuMFE5MS44IDIxLjAgOTYuNSAxNC41UTEwMS4yIDguMSAxMDcuMyA1LjBaIE0xMTIuMyAyNy45UTEwNy42IDE1LjAgMTA0LjggMTcuNlExMDIuMCAyMC4yIDEwMC40IDI5LjFROTguOCAzNy45IDk2LjAgMzguNFE5My4yIDM4LjkgOTIuMSAzNy44UTkxLjAgMzYuOCA5MC40IDMzLjRRODkuOCAzMC4wIDg1LjUgMzAuNVE4MS4yIDMxLjAgNzYuNyAzMy42UTcyLjIgMzYuMSA3MC4xIDM4LjZRNjguMSA0MS4yIDY5LjAgNDIuOFE3MC4wIDQ0LjQgNjkuNCA0Ny4yUTY4LjggNDkuOSA2NC4xIDUwLjVRNTkuMyA1MS4wIDU4LjcgNTIuMlE1OC4wIDUzLjMgNTcuNSA1NS45UTU3LjAgNTguNiA1OC4wIDYxLjJRNTkuMSA2My44IDYxLjcgNjUuOVE2NC4zIDY4LjAgNjUuMSA2Ni41UTY1LjggNjUuMSA2Ny4wIDY4LjBRNjguMSA3MC44IDcwLjYgNzMuNFE3My4yIDc1LjkgNzcuOCA3OC4wUTgyLjQgODAuMCA5MC42IDc5LjVROTguOCA3OS4wIDEwMC41IDgxLjBRMTAyLjIgODMuMCAxMDQuNSA4My4wUTEwNi44IDgzLjAgMTEwLjMgODUuMVExMTMuOCA4Ny4xIDExNy40IDkxLjNRMTIxLjAgOTUuNCAxMjEuMCA5Ny4xUTEyMS4wIDk4LjggMTE5LjQgMTAwLjNRMTE3LjggMTAxLjkgMTE2LjEgMTAxLjlRMTE0LjMgMTAyLjAgMTEwLjUgOTguMFExMDYuOCA5NC4wIDEwMy4yIDkyLjVROTkuNyA5MS4wIDk2LjUgOTEuMFE5My4zIDkxLjAgODguMiA5My42UTgzLjIgOTYuMSA4MC42IDEwMC43UTc4LjAgMTA1LjMgNzguMSAxMDYuNlE3OC4yIDEwNy45IDc5LjUgMTA3LjlRODAuOCAxMDguMCA4NC4wIDEwNC4wUTg3LjIgMTAwLjEgOTEuOCA5OC4wUTk2LjQgOTYuMCA5OS42IDk2LjVRMTAyLjggOTcuMCAxMDUuOSA5OS42UTEwOS4wIDEwMi4yIDEwOC40IDEwNS42UTEwNy44IDEwOS4wIDEwNC41IDEwOS4wUTEwMS4yIDEwOS4wIDEwMC40IDEwNy41UTk5LjYgMTA2LjAgOTcuNCAxMDYuMFE5NS4yIDEwNi4wIDk0LjEgMTA3LjJROTMuMCAxMDguNCA5My41IDExMy4xUTk0LjAgMTE3LjggOTguMCAxMjEuMFExMDEuOSAxMjQuMiAxMDUuNCAxMzAuN1ExMDkuMCAxMzcuMyAxMDkuNSAxNDMuMFExMTAuMCAxNDguNyAxMDkuNSAxNTEuMlExMDkuMCAxNTMuOCAxMDcuMyAxNTQuOVExMDUuNyAxNTYuMCAxMDQuNCAxNTUuOVExMDMuMiAxNTUuOSAxMDEuNiAxNTMuOFExMDAuMCAxNTEuOCAxMDAuMCAxNDYuNVExMDAuMCAxNDEuMyA5Ny45IDEzNi43UTk1LjkgMTMyLjIgOTIuNCAxMjguNlE4OC44IDEyNS4xIDg1LjMgMTIzLjZRODEuNyAxMjIuMCA3Ny4xIDEyMS41UTcyLjQgMTIxLjAgNjguOCAxMjIuMFE2NS4yIDEyMy4wIDYwLjIgMTI2LjZRNTUuMSAxMzAuMiA1My4wIDEzNC4wUTUwLjggMTM3LjkgNDcuNSAxMzcuOVE0NC4yIDEzNy45IDQzLjYgMTM0LjFRNDMuMCAxMzAuMiA1MC41IDExNi43UTU3LjkgMTAzLjIgNTcuMCAxMDMuMVE1Ni4yIDEwMy4xIDUzLjEgMTA2LjZRNTAuMSAxMTAuMiA0NC42IDEyMC4yUTM5LjAgMTMwLjIgMzguMSAxMzcuMFEzNy4xIDE0My44IDM5LjcgMTQ1LjlRNDIuMiAxNDguMCA0Ny4zIDE1MC4wUTUyLjQgMTUyLjAgNjAuMSAxNTIuMFE2Ny43IDE1Mi4wIDcyLjIgMTUwLjBRNzYuNyAxNDguMCA3OC44IDE1Mi40UTgxLjAgMTU2LjggNzguNCAxNTguNFE3NS44IDE2MC4wIDcwLjcgMTYxLjBRNjUuNyAxNjIuMCA2MC4xIDE2Mi4wUTU0LjQgMTYyLjAgNDkuOCAxNjEuMFE0NS4yIDE2MC4wIDM5LjUgMTU2LjBRMzMuOCAxNTIuMCAzMi45IDE1Mi40UTMyLjAgMTUyLjcgMzguMSAxNTcuOFE0NC4yIDE2My4wIDU0LjggMTY3LjVRNjUuMyAxNzIuMCA3OS45IDE3Mi41UTk0LjYgMTczLjAgMTA1LjIgMTY5LjVRMTE1LjggMTY2LjAgMTE4LjkgMTYzLjhRMTIyLjAgMTYxLjcgMTE5LjUgMTU3LjFRMTE3LjAgMTUyLjYgMTE3LjUgMTQ5LjlRMTE4LjAgMTQ3LjIgMTE5LjYgMTQ1LjJRMTIxLjIgMTQzLjEgMTIzLjIgMTQyLjFRMTI1LjMgMTQxLjAgMTI4LjQgMTQxLjBRMTMxLjYgMTQxLjAgMTM2LjEgMTQzLjBRMTQwLjcgMTQ1LjAgMTQzLjggMTQwLjNRMTQ3LjAgMTM1LjcgMTQ2LjkgMTM0LjlRMTQ2LjggMTM0LjAgMTM3LjUgMTMwLjVRMTI4LjIgMTI2LjkgMTIzLjEgMTIxLjhRMTE4LjAgMTE2LjcgMTE4LjYgMTEyLjlRMTE5LjEgMTA5LjIgMTIyLjcgMTA2LjZRMTI2LjIgMTA0LjAgMTQwLjAgMTA0LjBRMTUzLjggMTAzLjkgMTU0LjQgOTkuMlExNTUuMCA5NC40IDE1NC4zIDkzLjJRMTUzLjYgOTIuMCAxNDIuNCA5Mi41UTEzMS4zIDkzLjAgMTI3LjcgOTAuOVExMjQuMCA4OC44IDEyMy41IDg1LjFRMTIzLjAgODEuNCAxMjQuMCA3OS44UTEyNS4xIDc4LjIgMTMwLjEgNzQuMVExMzUuMiA3MC4xIDE0MC4xIDY3LjdRMTQ1LjAgNjUuMyAxNDIuNCA2MS4yUTEzOS45IDU3LjIgMTMzLjkgNTEuMVExMjcuOCA0NS4xIDEyNC4wIDQ0LjVRMTIwLjIgNDQuMCAxMTguNyA0Mi40UTExNy4xIDQwLjggMTEyLjMgMjcuOVogTTc2LjcgNDEuN1E3OC40IDQwLjAgODIuMSA0MC41UTg1LjggNDEuMSA4Ny45IDQzLjdROTAuMCA0Ni4yIDg5LjkgNDguMFE4OS45IDQ5LjggODcuNiA1MC40UTg1LjMgNTEuMCA4My41IDQ4LjVRODEuOCA0Ni4wIDc5LjUgNDYuNVE3Ny4yIDQ2LjkgNzYuMSA0NS4xUTc1LjAgNDMuMyA3Ni43IDQxLjdaIE0zMS4zIDUzLjlRMzEuNiA1Mi4wIDI4LjMgNTUuMVEyNS4xIDU4LjIgMjEuMSA2NS4yUTE3LjAgNzIuMiAxNC4wIDgzLjNRMTEuMCA5NC40IDExLjAgMTAyLjBRMTEuMCAxMDkuNiAxMy4wIDExOC4yUTE1LjAgMTI2LjggMTguNiAxMzMuOFEyMi4xIDE0MC44IDI2LjggMTQ2LjRRMzEuNCAxNTIuMCAzMS4yIDE1MC42UTMwLjkgMTQ5LjIgMjcuMCAxNDQuNVEyMy4wIDEzOS44IDE5LjUgMTMxLjJRMTYuMCAxMjIuNyAxNC41IDExNS4xUTEzLjAgMTA3LjYgMTMuMCAxMDEuNVExMy4wIDk1LjQgMTYuMCA4NC4zUTE5LjAgNzMuMiAyMy4xIDY2LjJRMjcuMSA1OS4yIDI5LjAgNTcuNVEzMS4wIDU1LjggMzEuMyA1My45WiBNNzMuNyA1Ni43UTc0LjQgNTYuMCA4NC42IDU5LjBROTQuOCA2Mi4wIDk2LjMgNjMuMVE5Ny45IDY0LjIgOTcuOSA2NS41UTk4LjAgNjYuOCA5NS4xIDY2LjlROTIuMyA2Ny4wIDgzLjMgNjQuMFE3NC4yIDYxLjAgNzMuNiA1OS4yUTczLjAgNTcuNCA3My43IDU2LjdaIE03My44IDY1LjBRNzQuNCA2My4wIDc2LjYgNjMuNVE3OC44IDY0LjAgODQuOCA2OC4xUTkwLjggNzIuMSA5MC45IDc0LjBROTAuOSA3NS44IDg5LjYgNzYuNFE4OC4yIDc3LjAgODAuNyA3MS45UTczLjIgNjYuOSA3My44IDY1LjBaIE0xNDkuOCA3NS4xUTE0OC42IDc0LjAgMTQxLjMgNzguNFExMzQuMSA4Mi44IDEzNC44IDgzLjRRMTM1LjQgODQuMCAxNDMuNiA4My41UTE1MS44IDgyLjkgMTUxLjQgNzkuNlExNTEuMCA3Ni4yIDE0OS44IDc1LjFaIE03MC4zIDEwOS40UTY5LjYgMTA3LjAgNjguNCAxMDkuNVE2Ny4yIDExMi4wIDY5LjEgMTExLjlRNzEuMCAxMTEuOCA3MC4zIDEwOS40WiBNMTQzLjcgMTEyLjVRMTMzLjYgMTEyLjAgMTMwLjkgMTEyLjVRMTI4LjIgMTEzLjAgMTI4LjEgMTEzLjlRMTI4LjAgMTE0LjggMTMzLjEgMTE3LjlRMTM4LjIgMTIxLjAgMTQ0LjYgMTIyLjlRMTUwLjkgMTI0LjggMTUyLjQgMTE5LjBRMTUzLjggMTEzLjEgMTQzLjcgMTEyLjVaIE0xMzEuMyAxNTEuNFExMjguNiAxNTAuMCAxMjcuOCAxNTAuOFExMjcuMCAxNTEuNiAxMjguMSAxNTMuM1ExMjkuMiAxNTUuMCAxMzEuNiAxNTMuOVExMzQuMCAxNTIuOCAxMzEuMyAxNTEuNFoiLz48L3N2Zz4=" type="image/svg+xml">
+<style>
+:root {
+	--mf-card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.18) 48%, rgba(255, 255, 255, 0.30) 100%);
+	--mf-card-border: rgba(255, 255, 255, 0.62);
+	--mf-card-shadow:
+		0 32px 90px rgba(2, 10, 24, 0.34),
+		0 4px 16px rgba(2, 10, 24, 0.16),
+		-14px 0 36px -20px rgba(0, 214, 255, 0.55),
+		14px 0 36px -20px rgba(255, 96, 208, 0.34),
+		inset 0 1px 0 rgba(255, 255, 255, 0.92),
+		inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+		inset 0 -24px 48px rgba(255, 255, 255, 0.10);
+	--mf-ink: #0b1522;
+	--mf-muted: rgba(20, 34, 52, 0.68);
+	--mf-border: rgba(255, 255, 255, 0.46);
+	--mf-input-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.20));
+	--mf-input-border: rgba(255, 255, 255, 0.62);
+	--mf-input-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -10px 18px rgba(10, 30, 50, 0.06), 0 10px 24px rgba(2, 12, 28, 0.08);
+	--mf-subtle: rgba(255, 255, 255, 0.28);
+	--mf-accent: #00a8cc;
+	--mf-accent-glow: rgba(34, 204, 255, 0.38);
+	--mf-primary: #0d2a3a;
+	--mf-primary-hover: #12384d;
+	--mf-primary-fg: #ffffff;
+	--mf-btn-bg: linear-gradient(135deg, rgba(112, 242, 255, 0.92) 0%, rgba(86, 210, 255, 0.78) 44%, rgba(104, 255, 198, 0.90) 100%);
+	--mf-btn-ink: #03141d;
+	--mf-btn-border: rgba(255, 255, 255, 0.72);
+	--mf-btn-shadow:
+		0 18px 40px rgba(0, 170, 210, 0.30),
+		-8px 0 22px -12px rgba(0, 224, 255, 0.70),
+		8px 0 22px -12px rgba(255, 86, 210, 0.55),
+		inset 0 1px 0 rgba(255, 255, 255, 0.88),
+		inset 0 -10px 18px rgba(0, 110, 150, 0.22);
+	--mf-danger-bg: rgba(255, 228, 232, 0.62);
+	--mf-danger-border: rgba(255, 130, 146, 0.55);
+	--mf-danger-fg: #b4122c;
+	--mf-bar-ink: rgba(14, 24, 38, 0.76);
+	--mf-pill-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16));
+	--mf-pill-border: rgba(255, 255, 255, 0.66);
+	--mf-pill-ink: #0b1522;
+	--mf-grad-bg: linear-gradient(135deg, #dff0f5 0%, #eef5f2 50%, #e4ecf4 100%);
+	--mf-orb-1: rgba(24, 163, 186, 0.38);
+	--mf-orb-2: rgba(37, 184, 101, 0.30);
+	--mf-sheen: rgba(255, 255, 255, 0.46);
+	--mf-droplet-bg: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 12%, rgba(255, 255, 255, 0.06) 34%, rgba(180, 240, 255, 0.10) 62%, rgba(255, 255, 255, 0.20) 100%);
+	--mf-droplet-edge: rgba(255, 255, 255, 0.72);
+}
+
+html[data-darkmode="true"] {
+	--mf-card-bg: linear-gradient(145deg, rgba(34, 48, 70, 0.54) 0%, rgba(9, 15, 26, 0.40) 50%, rgba(22, 34, 52, 0.46) 100%);
+	--mf-card-border: rgba(255, 255, 255, 0.24);
+	--mf-card-shadow:
+		0 36px 96px rgba(0, 0, 0, 0.58),
+		0 4px 18px rgba(0, 0, 0, 0.34),
+		-16px 0 40px -20px rgba(0, 224, 255, 0.42),
+		16px 0 40px -20px rgba(255, 86, 210, 0.28),
+		inset 0 1px 0 rgba(255, 255, 255, 0.34),
+		inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 -26px 52px rgba(120, 200, 255, 0.06);
+	--mf-ink: #f4fbff;
+	--mf-muted: rgba(220, 236, 255, 0.68);
+	--mf-border: rgba(255, 255, 255, 0.16);
+	--mf-input-bg: linear-gradient(160deg, rgba(22, 34, 52, 0.54), rgba(6, 11, 20, 0.38));
+	--mf-input-border: rgba(255, 255, 255, 0.20);
+	--mf-input-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -12px 22px rgba(0, 0, 0, 0.22), 0 12px 28px rgba(0, 0, 0, 0.22);
+	--mf-subtle: rgba(255, 255, 255, 0.10);
+	--mf-accent: #6de6ff;
+	--mf-accent-glow: rgba(84, 220, 255, 0.34);
+	--mf-primary: #3a3f4a;
+	--mf-primary-hover: #49505e;
+	--mf-primary-fg: #f4f6f9;
+	--mf-btn-bg: linear-gradient(135deg, rgba(96, 236, 255, 0.92) 0%, rgba(74, 194, 255, 0.80) 44%, rgba(96, 255, 194, 0.92) 100%);
+	--mf-btn-ink: #02121b;
+	--mf-btn-border: rgba(255, 255, 255, 0.54);
+	--mf-btn-shadow:
+		0 20px 46px rgba(0, 0, 0, 0.40),
+		0 0 34px rgba(76, 220, 255, 0.30),
+		-8px 0 24px -12px rgba(0, 224, 255, 0.70),
+		8px 0 24px -12px rgba(255, 86, 210, 0.55),
+		inset 0 1px 0 rgba(255, 255, 255, 0.82),
+		inset 0 -12px 20px rgba(0, 96, 138, 0.28);
+	--mf-danger-bg: rgba(255, 96, 114, 0.16);
+	--mf-danger-border: rgba(255, 128, 144, 0.38);
+	--mf-danger-fg: #ff9aa6;
+	--mf-bar-ink: rgba(238, 246, 255, 0.76);
+	--mf-pill-bg: linear-gradient(150deg, rgba(42, 58, 82, 0.58), rgba(10, 16, 28, 0.46));
+	--mf-pill-border: rgba(255, 255, 255, 0.22);
+	--mf-pill-ink: #f4fbff;
+	--mf-grad-bg: linear-gradient(135deg, #0d161b 0%, #131c22 52%, #11191d 100%);
+	--mf-orb-1: rgba(60, 202, 224, 0.24);
+	--mf-orb-2: rgba(44, 200, 109, 0.18);
+	--mf-sheen: rgba(255, 255, 255, 0.32);
+	--mf-droplet-bg: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.22) 11%, rgba(140, 220, 255, 0.06) 34%, rgba(120, 180, 255, 0.12) 62%, rgba(255, 255, 255, 0.18) 100%);
+	--mf-droplet-edge: rgba(255, 255, 255, 0.48);
+}
+
+.mf-login-body[data-gradient="1"] {
+	--mf-grad-bg: linear-gradient(135deg, #f8ece2 0%, #f3efe9 52%, #e6eef4 100%);
+	--mf-orb-1: rgba(230, 126, 34, 0.30);
+	--mf-orb-2: rgba(24, 163, 186, 0.26);
+}
+
+html[data-darkmode="true"] .mf-login-body[data-gradient="1"] {
+	--mf-grad-bg: linear-gradient(135deg, #1b1615 0%, #17181d 52%, #11181e 100%);
+	--mf-orb-1: rgba(243, 156, 75, 0.22);
+	--mf-orb-2: rgba(60, 202, 224, 0.18);
+}
+
+.mf-login-body[data-gradient="2"] {
+	--mf-grad-bg: linear-gradient(135deg, #e2edf6 0%, #eaecf7 50%, #f2edf4 100%);
+	--mf-orb-1: rgba(59, 130, 246, 0.28);
+	--mf-orb-2: rgba(139, 92, 246, 0.22);
+}
+
+html[data-darkmode="true"] .mf-login-body[data-gradient="2"] {
+	--mf-grad-bg: linear-gradient(135deg, #101520 0%, #151724 52%, #181422 100%);
+	--mf-orb-1: rgba(96, 165, 250, 0.22);
+	--mf-orb-2: rgba(167, 139, 250, 0.18);
+}
+
+.mf-login-body[data-gradient="3"] {
+	--mf-grad-bg: linear-gradient(135deg, #e5efe9 0%, #eef2f0 52%, #e8edf2 100%);
+	--mf-orb-1: rgba(34, 197, 94, 0.26);
+	--mf-orb-2: rgba(20, 184, 166, 0.24);
+}
+
+html[data-darkmode="true"] .mf-login-body[data-gradient="3"] {
+	--mf-grad-bg: linear-gradient(135deg, #0f1915 0%, #131b19 52%, #12181d 100%);
+	--mf-orb-1: rgba(52, 211, 153, 0.20);
+	--mf-orb-2: rgba(45, 212, 191, 0.16);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+	padding: 0;
+}
+
+.mf-login-body {
+	font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--mf-ink);
+	overflow-x: hidden;
+	min-height: 100%;
+}
+
+.mf-login-bg {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+}
+
+.mf-login-gradient {
+	position: absolute;
+	inset: 0;
+	background: var(--mf-grad-bg);
+	transition: background 0.5s ease;
+}
+
+.mf-login-orb {
+	position: absolute;
+	border-radius: 50%;
+	filter: blur(88px);
+	pointer-events: none;
+	transition: opacity 0.45s ease;
+}
+
+.mf-login-orb.orb-1 {
+	width: 580px;
+	height: 580px;
+	top: -160px;
+	right: 6%;
+	background: radial-gradient(circle, var(--mf-orb-1) 0%, transparent 72%);
+}
+
+.mf-login-orb.orb-2 {
+	width: 540px;
+	height: 540px;
+	bottom: -180px;
+	left: 8%;
+	background: radial-gradient(circle, var(--mf-orb-2) 0%, transparent 72%);
+}
+
+.mf-login-photo {
+	position: absolute;
+	inset: 0;
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	opacity: 0;
+	transform: scale(1.015);
+	transition: opacity 0.55s ease, transform 0.7s ease;
+}
+
+.mf-login-photo.is-visible {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.mf-login-scrim {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	background:
+		radial-gradient(circle at center, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0.28) 100%),
+		linear-gradient(to top, rgba(15, 23, 42, 0.36) 0%, rgba(15, 23, 42, 0) 24%);
+	transition: opacity 0.45s ease;
+}
+
+.mf-login-body.has-photo .mf-login-scrim {
+	opacity: 1;
+}
+
+html[data-darkmode="true"] .mf-login-body.has-photo .mf-login-scrim {
+	background:
+		radial-gradient(circle at center, rgba(10, 14, 22, 0.24) 0%, rgba(10, 14, 22, 0.54) 100%),
+		linear-gradient(to top, rgba(10, 14, 22, 0.56) 0%, rgba(10, 14, 22, 0.14) 30%);
+}
+
+.mf-login-body.has-photo .mf-login-orb {
+	opacity: 0;
+}
+
+.mf-login-stage {
+	position: relative;
+	z-index: 1;
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 32px 16px 84px;
+	isolation: isolate;
+}
+
+.mf-login-stage::before,
+.mf-login-stage::after {
+	content: "";
+	position: absolute;
+	z-index: 0;
+	border-radius: 50%;
+	pointer-events: none;
+	background: var(--mf-droplet-bg);
+	border: 1px solid var(--mf-droplet-edge);
+	box-shadow:
+		0 18px 34px rgba(0, 20, 40, 0.22),
+		inset 0 2px 4px rgba(255, 255, 255, 0.85),
+		inset 0 -10px 18px rgba(40, 120, 180, 0.16),
+		-5px 0 14px -6px rgba(0, 220, 255, 0.55),
+		5px 0 14px -6px rgba(255, 90, 210, 0.40);
+	backdrop-filter: blur(8px) saturate(185%);
+	-webkit-backdrop-filter: blur(8px) saturate(185%);
+	animation: mf-droplet-float 7s ease-in-out infinite;
+}
+
+.mf-login-stage::before {
+	width: 72px;
+	height: 72px;
+	top: 12%;
+	left: calc(50% - 340px);
+}
+
+.mf-login-stage::after {
+	width: 44px;
+	height: 44px;
+	right: calc(50% - 320px);
+	bottom: 14%;
+	animation-delay: -3.5s;
+}
+
+@keyframes mf-droplet-float {
+	0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+	50% { transform: translate3d(6px, -12px, 0) scale(1.04); }
+}
+
+.mf-login-card {
+	position: relative;
+	z-index: 1;
+	width: min(404px, 100%);
+	padding: 32px 30px 28px;
+	border-radius: 30px;
+	background: var(--mf-card-bg);
+	border: 1px solid var(--mf-card-border);
+	box-shadow: var(--mf-card-shadow);
+	backdrop-filter: blur(34px) saturate(185%) brightness(1.06);
+	-webkit-backdrop-filter: blur(34px) saturate(185%) brightness(1.06);
+	isolation: isolate;
+	transform: perspective(1100px) rotateX(var(--mf-rx, 0deg)) rotateY(var(--mf-ry, 0deg));
+	transition: transform 0.25s ease, box-shadow 0.35s ease;
+}
+
+.mf-login-card::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	z-index: 2;
+	padding: 1px;
+	border-radius: inherit;
+	background: conic-gradient(from 140deg, rgba(255, 255, 255, 0.92), rgba(92, 228, 255, 0.66), rgba(255, 132, 238, 0.42), rgba(255, 255, 255, 0.88), rgba(110, 255, 210, 0.58), rgba(132, 196, 255, 0.52), rgba(255, 255, 255, 0.92));
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	opacity: 0.78;
+	pointer-events: none;
+}
+
+.mf-login-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
+	background:
+		radial-gradient(340px circle at var(--mf-mx, 24%) var(--mf-my, 0%), var(--mf-sheen), transparent 46%),
+		linear-gradient(118deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 26%, transparent 52%, rgba(255, 255, 255, 0.10) 78%, rgba(255, 255, 255, 0.20) 100%);
+	opacity: 0.72;
+	pointer-events: none;
+}
+
+.mf-login-card > * {
+	position: relative;
+	z-index: 1;
+}
+
+.mf-login-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 26px;
+}
+
+.mf-login-brand {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.mf-login-wordmark {
+	position: relative;
+	display: inline-flex;
+	align-items: flex-start;
+	align-self: flex-start;
+	max-width: 100%;
+	padding-right: 32px;
+}
+
+.mf-login-brand-name {
+	font-size: 28px;
+	font-weight: 800;
+	letter-spacing: -0.7px;
+	color: var(--mf-ink);
+	line-height: 1.1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+.mf-login-pill {
+	position: absolute;
+	top: -8px;
+	right: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	background: var(--mf-pill-bg);
+	border: 1px solid var(--mf-pill-border);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.70), 0 6px 14px rgba(0, 20, 40, 0.12);
+	backdrop-filter: blur(12px) saturate(160%);
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	opacity: 0.94;
+}
+
+.mf-login-cat {
+	display: block;
+	width: 14px;
+	height: 15px;
+	object-fit: contain;
+}
+
+html[data-darkmode="true"] .mf-login-cat {
+	filter: brightness(0) invert(1);
+	opacity: 0.92;
+}
+
+.mf-login-model {
+	font-size: 12.5px;
+	font-weight: 500;
+	color: var(--mf-muted);
+	line-height: 1.35;
+}
+
+.mf-mode-switch {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px;
+	border-radius: 999px;
+	background: var(--mf-subtle);
+	border: 1px solid var(--mf-border);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -6px 12px rgba(0, 20, 40, 0.06);
+	backdrop-filter: blur(14px) saturate(165%);
+	-webkit-backdrop-filter: blur(14px) saturate(165%);
+	gap: 2px;
+	flex: none;
+}
+
+.mf-mode-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 31px;
+	height: 27px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--mf-muted);
+	cursor: pointer;
+	transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.mf-mode-btn svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.85;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.mf-mode-btn.is-active {
+	background: linear-gradient(150deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.26));
+	color: var(--mf-ink);
+	box-shadow:
+		0 4px 10px rgba(0, 20, 40, 0.16),
+		inset 0 1px 0 rgba(255, 255, 255, 0.90),
+		inset 0 -4px 8px rgba(0, 80, 120, 0.10);
+	transform: scale(1.04);
+}
+
+html[data-darkmode="true"] .mf-mode-btn.is-active {
+	background: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08));
+}
+
+.mf-mode-btn:focus-visible,
+.mf-pwd-toggle:focus-visible,
+.mf-login-submit:focus-visible,
+.mf-bg-btn:focus-visible {
+	outline: 2px solid var(--mf-accent);
+	outline-offset: 2px;
+}
+
+.mf-login-error {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 11px 13px;
+	margin-bottom: 16px;
+	border-radius: 14px;
+	background: var(--mf-danger-bg);
+	border: 1px solid var(--mf-danger-border);
+	color: var(--mf-danger-fg);
+	font-size: 12px;
+	font-weight: 500;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px rgba(160, 20, 40, 0.10);
+	backdrop-filter: blur(12px) saturate(160%);
+	-webkit-backdrop-filter: blur(12px) saturate(160%);
+	animation: mf-shake 0.34s ease;
+}
+
+.mf-login-error svg {
+	width: 16px;
+	height: 16px;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+@keyframes mf-shake {
+	0%, 100% { transform: translateX(0); }
+	25% { transform: translateX(-5px); }
+	75% { transform: translateX(5px); }
+}
+
+.mf-login-form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.mf-field {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.mf-field-label {
+	padding-left: 4px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--mf-muted);
+	letter-spacing: 0.01em;
+}
+
+.mf-input-box {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.mf-input-ico {
+	position: absolute;
+	left: 15px;
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: var(--mf-muted);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+	transition: stroke 0.18s ease;
+}
+
+.mf-input {
+	width: 100%;
+	height: 50px;
+	padding: 0 46px 0 42px;
+	border-radius: 16px;
+	border: 1px solid var(--mf-input-border);
+	background: var(--mf-input-bg);
+	color: var(--mf-ink);
+	font: inherit;
+	font-size: 14px;
+	outline: none;
+	box-shadow: var(--mf-input-shadow);
+	backdrop-filter: blur(16px) saturate(165%);
+	-webkit-backdrop-filter: blur(16px) saturate(165%);
+	transition: border-color 0.18s ease, box-shadow 0.22s ease, background 0.18s ease;
+}
+
+.mf-input::placeholder {
+	color: var(--mf-muted);
+	opacity: 0.78;
+}
+
+.mf-input:focus {
+	border-color: var(--mf-accent);
+	box-shadow:
+		var(--mf-input-shadow),
+		0 0 0 4px var(--mf-accent-glow),
+		0 0 28px var(--mf-accent-glow);
+}
+
+.mf-input-box:focus-within .mf-input-ico {
+	stroke: var(--mf-accent);
+}
+
+.mf-pwd-toggle {
+	position: absolute;
+	right: 8px;
+	width: 34px;
+	height: 34px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--mf-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	padding: 0;
+	transition: color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.mf-pwd-toggle:hover {
+	color: var(--mf-ink);
+	background: var(--mf-subtle);
+	transform: scale(1.05);
+}
+
+.mf-pwd-toggle:active {
+	transform: scale(0.94);
+}
+
+.mf-pwd-toggle svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.mf-pwd-toggle .ico-eye-off,
+.mf-pwd-toggle.is-shown .ico-eye {
+	display: none;
+}
+
+.mf-pwd-toggle.is-shown .ico-eye-off {
+	display: block;
+}
+
+.mf-login-submit {
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+	margin-top: 8px;
+	height: 50px;
+	width: 100%;
+	border: 1px solid var(--mf-btn-border);
+	border-radius: 17px;
+	background: var(--mf-btn-bg);
+	color: var(--mf-btn-ink);
+	font: inherit;
+	font-size: 15px;
+	font-weight: 750;
+	letter-spacing: 0.04em;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	cursor: pointer;
+	box-shadow: var(--mf-btn-shadow);
+	transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.mf-login-submit::before {
+	content: "";
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: 4px;
+	height: 42%;
+	z-index: -1;
+	border-radius: 14px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.04));
+	pointer-events: none;
+}
+
+.mf-login-submit::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(105deg, transparent 28%, rgba(255, 255, 255, 0.55) 48%, transparent 68%);
+	transform: translateX(-130%);
+	transition: transform 0.75s ease;
+	pointer-events: none;
+}
+
+.mf-login-submit:hover {
+	transform: translateY(-2px) scale(1.012);
+	filter: brightness(1.05) saturate(1.08);
+	box-shadow:
+		0 24px 52px rgba(0, 170, 210, 0.36),
+		-10px 0 28px -12px rgba(0, 224, 255, 0.80),
+		10px 0 28px -12px rgba(255, 86, 210, 0.62),
+		inset 0 1px 0 rgba(255, 255, 255, 0.92),
+		inset 0 -12px 20px rgba(0, 96, 138, 0.24);
+}
+
+.mf-login-submit:hover::after {
+	transform: translateX(130%);
+}
+
+.mf-login-submit:active {
+	transform: translateY(0) scale(0.97);
+}
+
+.mf-login-submit svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.1;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	transition: transform 0.22s ease;
+}
+
+.mf-login-submit:hover svg {
+	transform: translateX(3px);
+}
+
+.mf-login-bar {
+	position: fixed;
+	left: 20px;
+	right: 20px;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	pointer-events: none;
+}
+
+.mf-login-credit {
+	font-size: 11.5px;
+	font-weight: 500;
+	color: var(--mf-bar-ink);
+	letter-spacing: 0.1px;
+	transition: color 0.35s ease;
+}
+
+.mf-login-body.has-photo .mf-login-credit {
+	color: rgba(255, 255, 255, 0.88);
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.52);
+}
+
+.mf-bg-btn {
+	pointer-events: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 15px;
+	border-radius: 999px;
+	border: 1px solid var(--mf-pill-border);
+	background: var(--mf-pill-bg);
+	color: var(--mf-pill-ink);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	backdrop-filter: blur(20px) saturate(180%);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	box-shadow:
+		0 10px 24px rgba(0, 20, 40, 0.16),
+		inset 0 1px 0 rgba(255, 255, 255, 0.72),
+		inset 0 -6px 12px rgba(0, 40, 70, 0.08),
+		-4px 0 12px -6px rgba(0, 220, 255, 0.50),
+		4px 0 12px -6px rgba(255, 90, 210, 0.36);
+	transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.25), box-shadow 0.18s ease;
+}
+
+.mf-login-body.has-photo .mf-bg-btn {
+	color: #ffffff;
+	background: linear-gradient(150deg, rgba(30, 44, 64, 0.46), rgba(8, 14, 24, 0.34));
+	border-color: rgba(255, 255, 255, 0.34);
+}
+
+.mf-bg-btn:hover {
+	transform: translateY(-1.5px) scale(1.03);
+	box-shadow:
+		0 14px 30px rgba(0, 20, 40, 0.22),
+		inset 0 1px 0 rgba(255, 255, 255, 0.80),
+		-5px 0 14px -6px rgba(0, 220, 255, 0.62),
+		5px 0 14px -6px rgba(255, 90, 210, 0.46);
+}
+
+.mf-bg-btn:active {
+	transform: scale(0.96);
+}
+
+.mf-bg-ico {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.mf-bg-btn.is-loading .mf-bg-ico {
+	animation: mf-spin 0.85s linear infinite;
+}
+
+@keyframes mf-spin {
+	to { transform: rotate(360deg); }
+}
+
+@media (max-width: 760px) {
+	.mf-login-stage::before {
+		width: 52px;
+		height: 52px;
+		top: 6%;
+		left: 8%;
+	}
+	.mf-login-stage::after {
+		width: 34px;
+		height: 34px;
+		right: 9%;
+		bottom: 7%;
+	}
+}
+
+@media (max-width: 480px) {
+	.mf-login-stage {
+		padding: 20px 14px 72px;
+	}
+	.mf-login-card {
+		padding: 26px 22px 24px;
+		border-radius: 26px;
+	}
+	.mf-login-brand-name {
+		font-size: 24px;
+	}
+	.mf-input {
+		height: 48px;
+	}
+	.mf-login-submit {
+		height: 48px;
+	}
+	.mf-login-bar {
+		left: 14px;
+		right: 14px;
+		bottom: max(12px, env(safe-area-inset-bottom));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mf-login-stage::before,
+	.mf-login-stage::after {
+		animation: none;
+	}
+	.mf-login-card,
+	.mf-login-submit,
+	.mf-bg-btn,
+	.mf-mode-btn {
+		transition: none;
+	}
+}
+</style>
+<style>
+.demo-toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-10px);opacity:0;pointer-events:none;z-index:99;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:999px;background:rgba(15,23,42,.9);color:#fff;font-size:12.5px;line-height:1.35;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.28);transition:opacity .22s ease,transform .22s ease}
+.demo-toast.show{opacity:1;transform:translate(-50%,0)}
+.demo-toast.err{background:rgba(185,28,28,.92)}
+</style>
+</head>
+<body class="mf-login-body" data-gradient="0">
+	<div class="mf-login-bg" aria-hidden="true">
+		<div class="mf-login-gradient"></div>
+		<div class="mf-login-orb orb-1"></div>
+		<div class="mf-login-orb orb-2"></div>
+		<div id="mf-photo-a" class="mf-login-photo"></div>
+		<div id="mf-photo-b" class="mf-login-photo"></div>
+		<div class="mf-login-scrim"></div>
+	</div>
+
+	<main class="mf-login-stage">
+		<section class="mf-login-card" aria-label="路由器管理登录">
+			<header class="mf-login-head">
+				<div class="mf-login-brand">
+					<div class="mf-login-wordmark" title="OpenWrt · MaoFan Glass">
+						<span class="mf-login-brand-name">OpenWrt</span>
+						<span class="mf-login-pill" aria-hidden="true">
+							<img class="mf-login-cat" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjYgMTg0Ij48cGF0aCBmaWxsPSIjMWYyMzI4IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMDcuMyA1LjBRMTEzLjQgMi4wIDExOC44IDE2LjRRMTI0LjEgMzAuOCAxMzIuNSAzNy41UTE0MC45IDQ0LjIgMTQ0LjQgNDguMlExNDcuOSA1Mi4yIDE1Mi45IDYwLjdRMTU4LjAgNjkuMiAxNjEuMCA3OS44UTE2NC4wIDkwLjQgMTY0LjAgMTAxLjVRMTY0LjAgMTEyLjYgMTYzLjAgMTE3LjZRMTYyLjAgMTIyLjcgMTU3LjUgMTMzLjJRMTUzLjAgMTQzLjggMTQ5LjQgMTQ4LjhRMTQ1LjkgMTUzLjggMTM0LjggMTYyLjlRMTIzLjggMTcyLjAgMTE4LjggMTc0LjVRMTEzLjggMTc3LjAgMTA0LjIgMTc5LjVROTQuNiAxODIuMCA4My4wIDE4Mi4wUTcxLjQgMTgyLjAgNjQuOSAxODAuNVE1OC4zIDE3OS4wIDUwLjMgMTc1LjVRNDIuMiAxNzIuMCAzNy43IDE2OC45UTMzLjIgMTY1LjkgMjMuNiAxNTUuM1ExNC4wIDE0NC44IDEwLjAgMTM2LjJRNi4wIDEyNy43IDQuMCAxMTcuNlEyLjAgMTA3LjYgMi41IDk4LjBRMy4wIDg4LjQgNC41IDgyLjRRNi4wIDc2LjMgOS42IDY4LjJRMTMuMSA2MC4yIDE5LjEgNTIuNlEyNS4yIDQ1LjEgMjcuMiA0NC4xUTI5LjMgNDMuMCAzMi45IDQzLjBRMzYuNiA0My4wIDM5LjIgNDUuMVE0MS45IDQ3LjIgNDIuNCA1Mi4wUTQzLjAgNTYuOCAzNy4wIDY1LjBRMzEuMCA3My4yIDI3LjUgODQuM1EyNC4wIDk1LjQgMjQuNSAxMDUuMVEyNS4wIDExNC43IDI3LjAgMTIxLjJRMjkuMCAxMjcuOCAzMC40IDEyOS40UTMxLjggMTMxLjAgMzUuNCAxMjIuMVEzOS4wIDExMy4yIDQ1LjEgMTA1LjJRNTEuMiA5Ny4xIDU0LjcgOTUuMVE1OC4yIDkzLjAgNjAuNSA5My4wUTYyLjggOTMuMCA2NS4zIDk1LjFRNjcuOSA5Ny4yIDY5LjMgMTAwLjZRNzAuNyAxMDQuMCA3MS40IDEwMC42UTcyLjAgOTcuMiA3NS41IDkzLjBRNzkuMCA4OC43IDczLjYgODUuOFE2OC4yIDgyLjkgNjUuMCA3OS41UTYxLjggNzYuMSA2MC41IDc2LjBRNTkuMiA3NS45IDU1LjYgNzIuOVE1Mi4xIDY5LjggNTAuMCA2NC43UTQ4LjAgNTkuNiA0OC4wIDU2LjRRNDguMCA1My4zIDQ5LjYgNDguN1E1MS4xIDQ0LjIgNjAuNiAzNC42UTcwLjIgMjUuMSA3NS43IDIzLjFRODEuMyAyMS4wIDg2LjUgMjEuMFE5MS44IDIxLjAgOTYuNSAxNC41UTEwMS4yIDguMSAxMDcuMyA1LjBaIE0xMTIuMyAyNy45UTEwNy42IDE1LjAgMTA0LjggMTcuNlExMDIuMCAyMC4yIDEwMC40IDI5LjFROTguOCAzNy45IDk2LjAgMzguNFE5My4yIDM4LjkgOTIuMSAzNy44UTkxLjAgMzYuOCA5MC40IDMzLjRRODkuOCAzMC4wIDg1LjUgMzAuNVE4MS4yIDMxLjAgNzYuNyAzMy42UTcyLjIgMzYuMSA3MC4xIDM4LjZRNjguMSA0MS4yIDY5LjAgNDIuOFE3MC4wIDQ0LjQgNjkuNCA0Ny4yUTY4LjggNDkuOSA2NC4xIDUwLjVRNTkuMyA1MS4wIDU4LjcgNTIuMlE1OC4wIDUzLjMgNTcuNSA1NS45UTU3LjAgNTguNiA1OC4wIDYxLjJRNTkuMSA2My44IDYxLjcgNjUuOVE2NC4zIDY4LjAgNjUuMSA2Ni41UTY1LjggNjUuMSA2Ny4wIDY4LjBRNjguMSA3MC44IDcwLjYgNzMuNFE3My4yIDc1LjkgNzcuOCA3OC4wUTgyLjQgODAuMCA5MC42IDc5LjVROTguOCA3OS4wIDEwMC41IDgxLjBRMTAyLjIgODMuMCAxMDQuNSA4My4wUTEwNi44IDgzLjAgMTEwLjMgODUuMVExMTMuOCA4Ny4xIDExNy40IDkxLjNRMTIxLjAgOTUuNCAxMjEuMCA5Ny4xUTEyMS4wIDk4LjggMTE5LjQgMTAwLjNRMTE3LjggMTAxLjkgMTE2LjEgMTAxLjlRMTE0LjMgMTAyLjAgMTEwLjUgOTguMFExMDYuOCA5NC4wIDEwMy4yIDkyLjVROTkuNyA5MS4wIDk2LjUgOTEuMFE5My4zIDkxLjAgODguMiA5My42UTgzLjIgOTYuMSA4MC42IDEwMC43UTc4LjAgMTA1LjMgNzguMSAxMDYuNlE3OC4yIDEwNy45IDc5LjUgMTA3LjlRODAuOCAxMDguMCA4NC4wIDEwNC4wUTg3LjIgMTAwLjEgOTEuOCA5OC4wUTk2LjQgOTYuMCA5OS42IDk2LjVRMTAyLjggOTcuMCAxMDUuOSA5OS42UTEwOS4wIDEwMi4yIDEwOC40IDEwNS42UTEwNy44IDEwOS4wIDEwNC41IDEwOS4wUTEwMS4yIDEwOS4wIDEwMC40IDEwNy41UTk5LjYgMTA2LjAgOTcuNCAxMDYuMFE5NS4yIDEwNi4wIDk0LjEgMTA3LjJROTMuMCAxMDguNCA5My41IDExMy4xUTk0LjAgMTE3LjggOTguMCAxMjEuMFExMDEuOSAxMjQuMiAxMDUuNCAxMzAuN1ExMDkuMCAxMzcuMyAxMDkuNSAxNDMuMFExMTAuMCAxNDguNyAxMDkuNSAxNTEuMlExMDkuMCAxNTMuOCAxMDcuMyAxNTQuOVExMDUuNyAxNTYuMCAxMDQuNCAxNTUuOVExMDMuMiAxNTUuOSAxMDEuNiAxNTMuOFExMDAuMCAxNTEuOCAxMDAuMCAxNDYuNVExMDAuMCAxNDEuMyA5Ny45IDEzNi43UTk1LjkgMTMyLjIgOTIuNCAxMjguNlE4OC44IDEyNS4xIDg1LjMgMTIzLjZRODEuNyAxMjIuMCA3Ny4xIDEyMS41UTcyLjQgMTIxLjAgNjguOCAxMjIuMFE2NS4yIDEyMy4wIDYwLjIgMTI2LjZRNTUuMSAxMzAuMiA1My4wIDEzNC4wUTUwLjggMTM3LjkgNDcuNSAxMzcuOVE0NC4yIDEzNy45IDQzLjYgMTM0LjFRNDMuMCAxMzAuMiA1MC41IDExNi43UTU3LjkgMTAzLjIgNTcuMCAxMDMuMVE1Ni4yIDEwMy4xIDUzLjEgMTA2LjZRNTAuMSAxMTAuMiA0NC42IDEyMC4yUTM5LjAgMTMwLjIgMzguMSAxMzcuMFEzNy4xIDE0My44IDM5LjcgMTQ1LjlRNDIuMiAxNDguMCA0Ny4zIDE1MC4wUTUyLjQgMTUyLjAgNjAuMSAxNTIuMFE2Ny43IDE1Mi4wIDcyLjIgMTUwLjBRNzYuNyAxNDguMCA3OC44IDE1Mi40UTgxLjAgMTU2LjggNzguNCAxNTguNFE3NS44IDE2MC4wIDcwLjcgMTYxLjBRNjUuNyAxNjIuMCA2MC4xIDE2Mi4wUTU0LjQgMTYyLjAgNDkuOCAxNjEuMFE0NS4yIDE2MC4wIDM5LjUgMTU2LjBRMzMuOCAxNTIuMCAzMi45IDE1Mi40UTMyLjAgMTUyLjcgMzguMSAxNTcuOFE0NC4yIDE2My4wIDU0LjggMTY3LjVRNjUuMyAxNzIuMCA3OS45IDE3Mi41UTk0LjYgMTczLjAgMTA1LjIgMTY5LjVRMTE1LjggMTY2LjAgMTE4LjkgMTYzLjhRMTIyLjAgMTYxLjcgMTE5LjUgMTU3LjFRMTE3LjAgMTUyLjYgMTE3LjUgMTQ5LjlRMTE4LjAgMTQ3LjIgMTE5LjYgMTQ1LjJRMTIxLjIgMTQzLjEgMTIzLjIgMTQyLjFRMTI1LjMgMTQxLjAgMTI4LjQgMTQxLjBRMTMxLjYgMTQxLjAgMTM2LjEgMTQzLjBRMTQwLjcgMTQ1LjAgMTQzLjggMTQwLjNRMTQ3LjAgMTM1LjcgMTQ2LjkgMTM0LjlRMTQ2LjggMTM0LjAgMTM3LjUgMTMwLjVRMTI4LjIgMTI2LjkgMTIzLjEgMTIxLjhRMTE4LjAgMTE2LjcgMTE4LjYgMTEyLjlRMTE5LjEgMTA5LjIgMTIyLjcgMTA2LjZRMTI2LjIgMTA0LjAgMTQwLjAgMTA0LjBRMTUzLjggMTAzLjkgMTU0LjQgOTkuMlExNTUuMCA5NC40IDE1NC4zIDkzLjJRMTUzLjYgOTIuMCAxNDIuNCA5Mi41UTEzMS4zIDkzLjAgMTI3LjcgOTAuOVExMjQuMCA4OC44IDEyMy41IDg1LjFRMTIzLjAgODEuNCAxMjQuMCA3OS44UTEyNS4xIDc4LjIgMTMwLjEgNzQuMVExMzUuMiA3MC4xIDE0MC4xIDY3LjdRMTQ1LjAgNjUuMyAxNDIuNCA2MS4yUTEzOS45IDU3LjIgMTMzLjkgNTEuMVExMjcuOCA0NS4xIDEyNC4wIDQ0LjVRMTIwLjIgNDQuMCAxMTguNyA0Mi40UTExNy4xIDQwLjggMTEyLjMgMjcuOVogTTc2LjcgNDEuN1E3OC40IDQwLjAgODIuMSA0MC41UTg1LjggNDEuMSA4Ny45IDQzLjdROTAuMCA0Ni4yIDg5LjkgNDguMFE4OS45IDQ5LjggODcuNiA1MC40UTg1LjMgNTEuMCA4My41IDQ4LjVRODEuOCA0Ni4wIDc5LjUgNDYuNVE3Ny4yIDQ2LjkgNzYuMSA0NS4xUTc1LjAgNDMuMyA3Ni43IDQxLjdaIE0zMS4zIDUzLjlRMzEuNiA1Mi4wIDI4LjMgNTUuMVEyNS4xIDU4LjIgMjEuMSA2NS4yUTE3LjAgNzIuMiAxNC4wIDgzLjNRMTEuMCA5NC40IDExLjAgMTAyLjBRMTEuMCAxMDkuNiAxMy4wIDExOC4yUTE1LjAgMTI2LjggMTguNiAxMzMuOFEyMi4xIDE0MC44IDI2LjggMTQ2LjRRMzEuNCAxNTIuMCAzMS4yIDE1MC42UTMwLjkgMTQ5LjIgMjcuMCAxNDQuNVEyMy4wIDEzOS44IDE5LjUgMTMxLjJRMTYuMCAxMjIuNyAxNC41IDExNS4xUTEzLjAgMTA3LjYgMTMuMCAxMDEuNVExMy4wIDk1LjQgMTYuMCA4NC4zUTE5LjAgNzMuMiAyMy4xIDY2LjJRMjcuMSA1OS4yIDI5LjAgNTcuNVEzMS4wIDU1LjggMzEuMyA1My45WiBNNzMuNyA1Ni43UTc0LjQgNTYuMCA4NC42IDU5LjBROTQuOCA2Mi4wIDk2LjMgNjMuMVE5Ny45IDY0LjIgOTcuOSA2NS41UTk4LjAgNjYuOCA5NS4xIDY2LjlROTIuMyA2Ny4wIDgzLjMgNjQuMFE3NC4yIDYxLjAgNzMuNiA1OS4yUTczLjAgNTcuNCA3My43IDU2LjdaIE03My44IDY1LjBRNzQuNCA2My4wIDc2LjYgNjMuNVE3OC44IDY0LjAgODQuOCA2OC4xUTkwLjggNzIuMSA5MC45IDc0LjBROTAuOSA3NS44IDg5LjYgNzYuNFE4OC4yIDc3LjAgODAuNyA3MS45UTczLjIgNjYuOSA3My44IDY1LjBaIE0xNDkuOCA3NS4xUTE0OC42IDc0LjAgMTQxLjMgNzguNFExMzQuMSA4Mi44IDEzNC44IDgzLjRRMTM1LjQgODQuMCAxNDMuNiA4My41UTE1MS44IDgyLjkgMTUxLjQgNzkuNlExNTEuMCA3Ni4yIDE0OS44IDc1LjFaIE03MC4zIDEwOS40UTY5LjYgMTA3LjAgNjguNCAxMDkuNVE2Ny4yIDExMi4wIDY5LjEgMTExLjlRNzEuMCAxMTEuOCA3MC4zIDEwOS40WiBNMTQzLjcgMTEyLjVRMTMzLjYgMTEyLjAgMTMwLjkgMTEyLjVRMTI4LjIgMTEzLjAgMTI4LjEgMTEzLjlRMTI4LjAgMTE0LjggMTMzLjEgMTE3LjlRMTM4LjIgMTIxLjAgMTQ0LjYgMTIyLjlRMTUwLjkgMTI0LjggMTUyLjQgMTE5LjBRMTUzLjggMTEzLjEgMTQzLjcgMTEyLjVaIE0xMzEuMyAxNTEuNFExMjguNiAxNTAuMCAxMjcuOCAxNTAuOFExMjcuMCAxNTEuNiAxMjguMSAxNTMuM1ExMjkuMiAxNTUuMCAxMzEuNiAxNTMuOVExMzQuMCAxNTIuOCAxMzEuMyAxNTEuNFoiLz48L3N2Zz4=" alt="">
+						</span>
+					</div>
+					<div class="mf-login-model">OpenWrt 24.10-SNAPSHOT</div>
+				</div>
+				<div id="mf-login-mode" class="mf-mode-switch" role="group" aria-label="深浅模式切换">
+					<button type="button" class="mf-mode-btn" data-mode="light" title="浅色模式" aria-label="浅色模式">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+					</button>
+					<button type="button" class="mf-mode-btn" data-mode="dark" title="深色模式" aria-label="深色模式">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+					</button>
+				</div>
+			</header>
+
+			<div id="mf-login-error" class="mf-login-error" role="alert" style="display:none">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.5 19.5h19L12 3zM12 9.5v4.5M12 17h.01"></path></svg>
+				<span>用户名或密码错误，请重试。</span>
+			</div>
+
+			<form id="glassLoginForm" class="mf-login-form" method="post" autocomplete="on">
+				<div class="mf-field">
+					<label class="mf-field-label" for="luci_username">用户名</label>
+					<div class="mf-input-box">
+						<svg class="mf-input-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
+						<input id="luci_username" class="mf-input" type="text" name="luci_username" value="root" autocomplete="username" placeholder="root" required>
+					</div>
+				</div>
+
+				<div class="mf-field">
+					<label class="mf-field-label" for="luci_password">密码</label>
+					<div class="mf-input-box">
+						<svg class="mf-input-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+						<input id="luci_password" class="mf-input" type="password" name="luci_password" autocomplete="current-password" placeholder="请输入管理密码">
+						<button type="button" id="mf-pwd-toggle" class="mf-pwd-toggle" aria-label="显示或隐藏密码" title="显示密码">
+							<svg class="ico-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+							<svg class="ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 3.4 3.4M6.5 6.8C4 8.5 2 12 2 12s3.8 6.5 10 6.5c1.8 0 3.4-.5 4.9-1.2M14.2 5.7C18.5 6.7 22 12 22 12s-1.2 2.1-3.2 3.8"></path></svg>
+						</button>
+					</div>
+				</div>
+
+				<button type="submit" class="mf-login-submit">
+					<span>登录</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+				</button>
+			</form>
+		</section>
+	</main>
+
+	<footer class="mf-login-bar">
+		<span class="mf-login-credit">Powered by LuCI · MaoFan Glass</span>
+		<button type="button" id="mf-bg-next" class="mf-bg-btn" title="随机切换背景壁纸">
+			<svg class="mf-bg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M16 16h5v5"></path></svg>
+			<span>换一张</span>
+		</button>
+	</footer>
+	<script>
+	(function() {
+		var root = document.documentElement;
+		var body = document.body;
+		var modeWrap = document.getElementById('mf-login-mode');
+		var pwd = document.getElementById('luci_password');
+		var user = document.getElementById('luci_username');
+		var pwdToggle = document.getElementById('mf-pwd-toggle');
+		var bgBtn = document.getElementById('mf-bg-next');
+		var layerA = document.getElementById('mf-photo-a');
+		var layerB = document.getElementById('mf-photo-b');
+		var errBox = document.getElementById('mf-login-error');
+		var wallpapers = ['https://cn.bing.com/th?id=OHR.GreenlandAurora_ZH-CN4310467098_UHD.jpg', 'https://cn.bing.com/th?id=OHR.DerbyshireSnow_ZH-CN5725497492_UHD.jpg'];
+		var GRADIENT_COUNT = 4;
+		var gradIdx = 0;
+		var wpIdx = -1;
+		var activeLayer = 0;
+		var loadingWp = false;
+		var photoFailed = false;
+		var toast = document.createElement('div');
+		toast.className = 'demo-toast';
+		document.body.appendChild(toast);
+		var toastTimer = 0;
+
+		function applyMode(dark) {
+			root.setAttribute('data-darkmode', String(dark));
+			if (!modeWrap) return;
+			var lBtn = modeWrap.querySelector('[data-mode="light"]');
+			var dBtn = modeWrap.querySelector('[data-mode="dark"]');
+			if (lBtn) lBtn.classList.toggle('is-active', !dark);
+			if (dBtn) dBtn.classList.toggle('is-active', dark);
+		}
+		try {
+			var m = localStorage.getItem('maofan-mode') || 'auto';
+			var dark = m === 'dark' || (m === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+			applyMode(dark);
+		} catch (e) { applyMode(false); }
+		if (modeWrap) {
+			modeWrap.addEventListener('click', function(ev) {
+				var btn = ev.target.closest('[data-mode]');
+				var nextDark = btn ? btn.getAttribute('data-mode') === 'dark' : root.getAttribute('data-darkmode') !== 'true';
+				applyMode(nextDark);
+				try { localStorage.setItem('maofan-mode', nextDark ? 'dark' : 'light'); } catch (e) {}
+			});
+		}
+		if (pwdToggle && pwd) {
+			pwdToggle.addEventListener('click', function() {
+				var show = pwd.type === 'password';
+				pwd.type = show ? 'text' : 'password';
+				pwdToggle.classList.toggle('is-shown', show);
+				pwdToggle.title = show ? '隐藏密码' : '显示密码';
+				pwd.focus();
+			});
+		}
+		function setGradient(idx) {
+			gradIdx = ((idx % GRADIENT_COUNT) + GRADIENT_COUNT) % GRADIENT_COUNT;
+			body.setAttribute('data-gradient', String(gradIdx));
+		}
+		function showToast(text, err) {
+			toast.textContent = text;
+			toast.className = 'demo-toast show' + (err ? ' err' : '');
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2600);
+		}
+		function showWallpaper(idx) {
+			if (!wallpapers.length || loadingWp) { setGradient(gradIdx + 1); return; }
+			idx = ((idx % wallpapers.length) + wallpapers.length) % wallpapers.length;
+			var url = wallpapers[idx];
+			loadingWp = true;
+			if (bgBtn) bgBtn.classList.add('is-loading');
+			var settled = false;
+			var img = new Image();
+			var timer = setTimeout(onFail, 5000);
+			function onFail() {
+				if (settled) return;
+				settled = true;
+				clearTimeout(timer);
+				loadingWp = false;
+				photoFailed = true;
+				if (bgBtn) bgBtn.classList.remove('is-loading');
+				setGradient(gradIdx + 1);
+			}
+			img.onload = function() {
+				if (settled) return;
+				settled = true;
+				clearTimeout(timer);
+				loadingWp = false;
+				photoFailed = false;
+				wpIdx = idx;
+				var nextEl = activeLayer === 0 ? layerA : layerB;
+				var prevEl = activeLayer === 0 ? layerB : layerA;
+				activeLayer = 1 - activeLayer;
+				if (nextEl) {
+					nextEl.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+					nextEl.classList.add('is-visible');
+				}
+				if (prevEl) prevEl.classList.remove('is-visible');
+				body.classList.add('has-photo');
+				if (bgBtn) bgBtn.classList.remove('is-loading');
+			};
+			img.onerror = onFail;
+			img.src = url;
+		}
+		setGradient(0);
+		showWallpaper(0);
+		if (bgBtn) {
+			bgBtn.addEventListener('click', function() {
+				if (wallpapers.length > 1 && !photoFailed) showWallpaper(wpIdx + 1);
+				else {
+					body.classList.remove('has-photo');
+					if (layerA) layerA.classList.remove('is-visible');
+					if (layerB) layerB.classList.remove('is-visible');
+					setGradient(gradIdx + 1);
+				}
+			});
+		}
+		var card = document.querySelector('.mf-login-card');
+		if (card && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			var raf = 0, px = 0, py = 0;
+			var settle = function() {
+				raf = 0;
+				var r = card.getBoundingClientRect();
+				if (!r.width || !r.height) return;
+				var nx = (px - r.left) / r.width, ny = (py - r.top) / r.height;
+				card.style.setProperty('--mf-mx', (Math.max(0, Math.min(1, nx)) * 100) + '%');
+				card.style.setProperty('--mf-my', (Math.max(0, Math.min(1, ny)) * 100) + '%');
+				var cx = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+				var cy = Math.max(-1, Math.min(1, (ny - 0.5) * 2));
+				card.style.setProperty('--mf-ry', (cx * 2.4).toFixed(2) + 'deg');
+				card.style.setProperty('--mf-rx', (-cy * 2.0).toFixed(2) + 'deg');
+			};
+			window.addEventListener('pointermove', function(e) {
+				if (e.pointerType === 'touch') return;
+				px = e.clientX; py = e.clientY;
+				if (!raf) raf = requestAnimationFrame(settle);
+			}, { passive: true });
+			document.addEventListener('pointerleave', function() {
+				card.style.setProperty('--mf-rx', '0deg');
+				card.style.setProperty('--mf-ry', '0deg');
+				card.style.setProperty('--mf-mx', '24%');
+				card.style.setProperty('--mf-my', '0%');
+			});
+		}
+		var form = document.getElementById('glassLoginForm');
+		form.addEventListener('submit', function(e) {
+			e.preventDefault();
+			if (!pwd.value) { pwd.focus(); return; }
+			if (pwd.value.toLowerCase() === 'wrong') {
+				errBox.style.display = '';
+				showToast('演示：登录失败状态（输入任意其他密码可模拟成功）', true);
+			} else {
+				errBox.style.display = 'none';
+				showToast('演示登录成功 · 真实设备会提交到 LuCI');
+			}
+		});
+		if (user && !user.value) user.focus(); else if (pwd) pwd.focus();
+	})();
+	</script>
+</body>
+</html>

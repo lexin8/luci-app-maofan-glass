@@ -1,0 +1,21 @@
+MaoFan Glass — secondary creation project
+Repository: https://github.com/lexin8/luci-theme-maofan-glass
+
+Based on MaoFan (luci-theme-maofan) by huladabang:
+  https://github.com/huladabang/luci-theme-maofan
+  License: Apache-2.0
+  MaoFan name, original theme design, and original dashboard implementation
+  remain the property of their respective authors.
+
+Dynamic backdrop visual direction:
+  Inspired by https://www.starmoonai.com/
+  The live tendril / spore / glow backdrop in this project is implemented
+  locally with Canvas 2D. No scripts, fonts, stylesheets or images from that
+  website are bundled or loaded at runtime.
+
+OpenWrt LuCI Bootstrap templates and CSS (Apache-2.0):
+  Copyright 2008 Steven Barth <steven@midlink.org>
+  Copyright 2012 David Menting <david@nut-bolt.nl>
+  Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
+  See retained source headers for additional Bootstrap CSS author notices.
+  OpenWrt marks remain property of their respective owners.

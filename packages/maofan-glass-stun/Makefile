@@ -1,0 +1,38 @@
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=maofan-glass-stun
+PKG_VERSION:=1.3.1
+PKG_RELEASE:=1
+PKG_LICENSE:=Apache-2.0
+
+include $(INCLUDE_DIR)/package.mk
+
+define Package/maofan-glass-stun
+  SECTION:=net
+  CATEGORY:=Network
+  TITLE:=MaoFan Glass lightweight RFC 5780 STUN NAT probe
+  URL:=https://github.com/lexin8/luci-theme-maofan-glass
+endef
+
+define Package/maofan-glass-stun/description
+  Lightweight standalone C RFC 5780 dual-socket STUN NAT classifier
+  used by MaoFan Glass dashboard (luci-theme-maofan-glass / maofan-glass-data).
+endef
+
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+	$(CP) ./src/* $(PKG_BUILD_DIR)/
+endef
+
+define Build/Compile
+	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) $(TARGET_LDFLAGS) \
+		-Os -Wall -Wextra \
+		-o $(PKG_BUILD_DIR)/maofan-stun $(PKG_BUILD_DIR)/maofan-stun.c
+endef
+
+define Package/maofan-glass-stun/install
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/maofan-stun $(1)/usr/libexec/maofan-stun
+endef
+
+$(eval $(call BuildPackage,maofan-glass-stun))

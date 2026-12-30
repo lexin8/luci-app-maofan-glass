@@ -1,0 +1,496 @@
+{
+ "version": 1,
+ "apps": {
+  "抖音": {
+   "cat": "短视频",
+   "domains": [
+    "douyin.com",
+    "snssdk.com",
+    "amemv.com",
+    "douyinvod.com",
+    "douyinpic.com",
+    "douyincdn.com",
+    "douyinstatic.com",
+    "ixigua.com",
+    "pstatp.com",
+    "byteimg.com",
+    "bytecdn.cn",
+    "zijieapi.com",
+    "zjcdn.com",
+    "snssdkv.com"
+   ]
+  },
+  "快手": {
+   "cat": "短视频",
+   "domains": [
+    "kuaishou.com",
+    "gifshow.com",
+    "kwai.com",
+    "kwaixiaodian.com",
+    "yximgs.com",
+    "kwimgs.com"
+   ]
+  },
+  "哔哩哔哩": {
+   "cat": "视频",
+   "domains": [
+    "bilibili.com",
+    "biliapi.com",
+    "biliapi.net",
+    "biliapi.cn",
+    "bilibili.cn",
+    "hdslb.com",
+    "b23.tv",
+    "bilivideo.com",
+    "bilivideo.cn",
+    "acgvideo.com"
+   ]
+  },
+  "腾讯视频": {
+   "cat": "视频",
+   "domains": [
+    "video.qq.com",
+    "v.qq.com",
+    "qqvideo.com"
+   ]
+  },
+  "爱奇艺": {
+   "cat": "视频",
+   "domains": [
+    "iqiyi.com",
+    "iqiyipic.com",
+    "qiyipic.com",
+    "iqiyi.cn",
+    "71.am"
+   ]
+  },
+  "优酷": {
+   "cat": "视频",
+   "domains": [
+    "youku.com",
+    "ykimg.com",
+    "ykstatic.com"
+   ]
+  },
+  "芒果TV": {
+   "cat": "视频",
+   "domains": [
+    "mgtv.com",
+    "hitv.com",
+    "imgo.tv"
+   ]
+  },
+  "微信": {
+   "cat": "社交",
+   "domains": [
+    "weixin.qq.com",
+    "wx.qq.com",
+    "weixin.com",
+    "wechat.com",
+    "servicewechat.com",
+    "weixinbridge.com",
+    "weixinqq.com"
+   ]
+  },
+  "QQ": {
+   "cat": "社交",
+   "domains": [
+    "qq.com",
+    "qq.com.cn",
+    "qpic.cn",
+    "qlogo.cn",
+    "imqq.com",
+    "qqmail.com"
+   ]
+  },
+  "淘宝": {
+   "cat": "购物",
+   "domains": [
+    "taobao.com",
+    "tbcdn.cn",
+    "tbcache.com",
+    "taobaocdn.com"
+   ]
+  },
+  "天猫": {
+   "cat": "购物",
+   "domains": [
+    "tmall.com",
+    "tmallcdn.com"
+   ]
+  },
+  "支付宝": {
+   "cat": "金融",
+   "domains": [
+    "alipay.com",
+    "alipayobjects.com",
+    "alipaydns.com"
+   ]
+  },
+  "京东": {
+   "cat": "购物",
+   "domains": [
+    "jd.com",
+    "360buyimg.com",
+    "jdpay.com",
+    "3.cn",
+    "jingdong.com"
+   ]
+  },
+  "拼多多": {
+   "cat": "购物",
+   "domains": [
+    "pinduoduo.com",
+    "yangkeduo.com",
+    "pddpic.com",
+    "pddcdn.com"
+   ]
+  },
+  "美团": {
+   "cat": "生活",
+   "domains": [
+    "meituan.com",
+    "meituan.net",
+    "mtstatic.com",
+    "meituan.cn"
+   ]
+  },
+  "饿了么": {
+   "cat": "生活",
+   "domains": [
+    "ele.me",
+    "elemecdn.com"
+   ]
+  },
+  "唯品会": {
+   "cat": "购物",
+   "domains": [
+    "vip.com",
+    "vippic.com"
+   ]
+  },
+  "小红书": {
+   "cat": "社交",
+   "domains": [
+    "xiaohongshu.com",
+    "xhscdn.com",
+    "xhslink.com"
+   ]
+  },
+  "微博": {
+   "cat": "社交",
+   "domains": [
+    "weibo.com",
+    "weibo.cn",
+    "weibocdn.com",
+    "sinaimg.cn",
+    "sina.com.cn"
+   ]
+  },
+  "百度": {
+   "cat": "搜索",
+   "domains": [
+    "baidu.com",
+    "bdstatic.com",
+    "bdimg.com",
+    "baidustatic.com",
+    "bcebos.com"
+   ]
+  },
+  "百度网盘": {
+   "cat": "云盘",
+   "domains": [
+    "pan.baidu.com",
+    "baidupcs.com",
+    "yun.baidu.com"
+   ]
+  },
+  "高德地图": {
+   "cat": "生活",
+   "domains": [
+    "amap.com",
+    "autonavi.com"
+   ]
+  },
+  "网易云音乐": {
+   "cat": "音乐",
+   "domains": [
+    "music.163.com",
+    "126.net",
+    "127.net"
+   ]
+  },
+  "QQ音乐": {
+   "cat": "音乐",
+   "domains": [
+    "y.qq.com",
+    "music.qq.com",
+    "qqmusic.com"
+   ]
+  },
+  "酷狗音乐": {
+   "cat": "音乐",
+   "domains": [
+    "kugou.com"
+   ]
+  },
+  "酷我音乐": {
+   "cat": "音乐",
+   "domains": [
+    "kuwo.cn"
+   ]
+  },
+  "网易": {
+   "cat": "门户",
+   "domains": [
+    "163.com",
+    "126.com",
+    "netease.com"
+   ]
+  },
+  "斗鱼": {
+   "cat": "直播",
+   "domains": [
+    "douyu.com",
+    "douyucdn.cn"
+   ]
+  },
+  "虎牙": {
+   "cat": "直播",
+   "domains": [
+    "huya.com",
+    "huyaimg.com"
+   ]
+  },
+  "王者荣耀": {
+   "cat": "游戏",
+   "domains": [
+    "pvp.qq.com",
+    "game.gtimg.cn",
+    "smoba.qq.com"
+   ]
+  },
+  "和平精英": {
+   "cat": "游戏",
+   "domains": [
+    "gp.qq.com"
+   ]
+  },
+  "原神": {
+   "cat": "游戏",
+   "domains": [
+    "mihoyo.com",
+    "yuanshen.com",
+    "miyoushe.com",
+    "hoyoverse.com"
+   ]
+  },
+  "Steam": {
+   "cat": "游戏",
+   "domains": [
+    "steampowered.com",
+    "steamstatic.com",
+    "steamcommunity.com",
+    "steamcontent.com",
+    "steamuserimages.com"
+   ]
+  },
+  "GitHub": {
+   "cat": "工具",
+   "domains": [
+    "github.com",
+    "githubusercontent.com",
+    "githubassets.com",
+    "github.io"
+   ]
+  },
+  "YouTube": {
+   "cat": "视频",
+   "domains": [
+    "youtube.com",
+    "ytimg.com",
+    "googlevideo.com",
+    "ggpht.com"
+   ]
+  },
+  "谷歌": {
+   "cat": "搜索",
+   "domains": [
+    "google.com",
+    "google.com.hk",
+    "googleapis.com",
+    "gstatic.com",
+    "googleusercontent.com"
+   ]
+  },
+  "微软": {
+   "cat": "工具",
+   "domains": [
+    "microsoft.com",
+    "live.com",
+    "msn.com",
+    "office.com",
+    "windows.net",
+    "windowsupdate.com",
+    "msftconnecttest.com",
+    "bing.com",
+    "microsoftonline.com"
+   ]
+  },
+  "Apple": {
+   "cat": "工具",
+   "domains": [
+    "apple.com",
+    "icloud.com",
+    "mzstatic.com",
+    "cdn-apple.com",
+    "aaplimg.com"
+   ]
+  },
+  "Telegram": {
+   "cat": "社交",
+   "domains": [
+    "telegram.org",
+    "t.me",
+    "telegram-cdn.org",
+    "tdesktop.com"
+   ]
+  },
+  "WhatsApp": {
+   "cat": "社交",
+   "domains": [
+    "whatsapp.com",
+    "whatsapp.net"
+   ]
+  },
+  "X": {
+   "cat": "社交",
+   "domains": [
+    "x.com",
+    "twitter.com",
+    "twimg.com",
+    "t.co"
+   ]
+  },
+  "Netflix": {
+   "cat": "视频",
+   "domains": [
+    "netflix.com",
+    "nflxvideo.net",
+    "nflximg.net",
+    "nflxso.net"
+   ]
+  },
+  "Disney+": {
+   "cat": "视频",
+   "domains": [
+    "disneyplus.com",
+    "dssott.com",
+    "bamgrid.com",
+    "disney-plus.net"
+   ]
+  },
+  "TikTok": {
+   "cat": "短视频",
+   "domains": [
+    "tiktok.com",
+    "tiktokcdn.com",
+    "tiktokv.com",
+    "byteoversea.com",
+    "ibytedtos.com"
+   ]
+  },
+  "Spotify": {
+   "cat": "音乐",
+   "domains": [
+    "spotify.com",
+    "scdn.co",
+    "spotifycdn.com"
+   ]
+  },
+  "钉钉": {
+   "cat": "办公",
+   "domains": [
+    "dingtalk.com",
+    "dingtalkapps.com"
+   ]
+  },
+  "飞书": {
+   "cat": "办公",
+   "domains": [
+    "feishu.cn",
+    "feishucdn.com",
+    "larksuite.com"
+   ]
+  },
+  "腾讯": {
+   "cat": "互联网",
+   "domains": [
+    "tencent.com",
+    "meeting.qq.com",
+    "meeting.tencent.com",
+    "myqcloud.com",
+    "qcloud.com",
+    "tencent-cloud.net"
+   ]
+  },
+  "夸克": {
+   "cat": "工具",
+   "domains": [
+    "quark.cn",
+    "myquark.cn"
+   ]
+  },
+  "华为": {
+   "cat": "工具",
+   "domains": [
+    "huawei.com",
+    "hicloud.com",
+    "huaweicloud.com",
+    "huaweistatic.com"
+   ]
+  },
+  "小米": {
+   "cat": "工具",
+   "domains": [
+    "mi.com",
+    "miui.com",
+    "xiaomi.com",
+    "xiaomi.net",
+    "mi-img.com"
+   ]
+  },
+  "迅雷": {
+   "cat": "下载",
+   "domains": [
+    "xunlei.com",
+    "sandai.net"
+   ]
+  },
+  "阿里云盘": {
+   "cat": "云盘",
+   "domains": [
+    "aliyundrive.com",
+    "alipan.com"
+   ]
+  },
+  "铁路12306": {
+   "cat": "出行",
+   "domains": [
+    "12306.cn"
+   ]
+  },
+  "顺丰": {
+   "cat": "生活",
+   "domains": [
+    "sf-express.com"
+   ]
+  },
+  "菜鸟": {
+   "cat": "生活",
+   "domains": [
+    "cainiao.com"
+   ]
+  }
+ }
+}

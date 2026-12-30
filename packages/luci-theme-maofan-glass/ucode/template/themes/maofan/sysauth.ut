@@ -1,0 +1,534 @@
+{#
+ Maofan OpenWrt Theme Login Template (Option A: Fullscreen Wallpaper + Centered Glass Card)
+ Licensed under Apache-2.0.
+-#}
+{%
+	import * as fs from 'fs';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
+	const model = striptags(boardinfo.model ?? '');
+	let custom_brand = uci.get('maofan', 'main', 'brand_title');
+	const brand_title = striptags((type(custom_brand) == 'string' && length(trim(custom_brand))) ? trim(custom_brand) : (version.distname ?? 'OpenWrt'));
+	const login_style = (lc(trim(uci.get('maofan', 'main', 'login_style') ?? 'lamp')) == 'glass') ? 'glass' : 'lamp';
+
+	const wp_mode = lc(trim(uci.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'));
+	const wp_custom_url = trim(uci.get('maofan', 'main', 'wallpaper_url') ?? '');
+	let wallpapers = [];
+
+	if (login_style == 'glass' && wp_mode != 'gradient') {
+		if (wp_mode == 'custom') {
+			if (match(wp_custom_url, /^https?:\/\//))
+				push(wallpapers, { url: wp_custom_url, title: '自定义 4K 壁纸', dynamic: true });
+		} else {
+			const bg_dir = '/www' + media + '/background';
+			if (fs.access(bg_dir)) {
+				for (let f in (fs.lsdir(bg_dir) ?? [])) {
+					if (match(lc(f), /\.(jpg|jpeg|png|webp)$/))
+						push(wallpapers, { url: media + '/background/' + f, title: f, local: true });
+				}
+			}
+
+			if (!length(wallpapers) && wp_mode != 'local') {
+				let raw_wp = fs.readfile('/tmp/maofan-wallpapers.json') ?? fs.readfile('/etc/maofan/wallpapers-cache.json');
+				if (raw_wp) {
+					try {
+						let parsed_wp = json(raw_wp);
+						if (type(parsed_wp?.items) == 'array') {
+							for (let item in parsed_wp.items) {
+								if (type(item?.url) == 'string' && match(item.url, /^https?:\/\//)) {
+									let entry = { url: item.url, title: type(item.title) == 'string' ? item.title : '' };
+									if (type(item.fallback) == 'string' && match(item.fallback, /^https?:\/\//))
+										entry.fallback = item.fallback;
+									push(wallpapers, entry);
+								}
+							}
+						}
+					} catch (e) {}
+				}
+			}
+		}
+	}
+
+	const wallpapers_json = replace(sprintf('%J', wallpapers), /</g, '\\u003c');
+
+	let https_ports = uci.get('uhttpd', 'main', 'listen_https') ?? [];
+	https_ports = uniq(filter(
+		map(
+			(type(https_ports) == 'string') ? split(https_ports, /\s+/) : https_ports,
+			e => +match(e, /\d+$/)?.[0]
+		),
+		p => (p > 0 && p <= 65535)
+	));
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}" data-darkmode="true" data-on="false" style="--hue: 196">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+		<title>{{ entityencode(brand_title, true) }} - 登录</title>
+		<link rel="icon" href="{{ media }}/cat-logo.svg" type="image/svg+xml">
+		{% if (login_style == 'glass'): %}
+		<script>
+			(function() {
+				try {
+					var m = localStorage.getItem('maofan-mode');
+					if (m !== 'dark' && m !== 'light' && m !== 'auto') {
+						var legacy = localStorage.getItem('maofan-theme');
+						if (legacy === 'dark' || legacy === 'light') {
+							m = legacy;
+							localStorage.setItem('maofan-mode', legacy);
+							localStorage.removeItem('maofan-theme');
+						}
+					}
+					m = m || 'dark';
+					var isDark = m === 'dark' || (m === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+					document.documentElement.setAttribute('data-darkmode', String(!!isDark));
+				} catch (e) {}
+			})();
+		</script>
+		<link rel="stylesheet" href="{{ media }}/login.css?v=2.6.2">
+		{% else %}
+		<link rel="stylesheet" href="{{ media }}/login-lamp.css?v=2.6.2">
+		{% endif %}
+	</head>
+	{% if (login_style == 'glass'): %}
+	<body class="mf-login-body" data-gradient="0">
+		<div class="mf-login-bg" aria-hidden="true">
+			<div class="mf-login-gradient"></div>
+			<div class="mf-login-orb orb-1"></div>
+			<div class="mf-login-orb orb-2"></div>
+			<div id="mf-photo-a" class="mf-login-photo"></div>
+			<div id="mf-photo-b" class="mf-login-photo"></div>
+			<div class="mf-login-scrim"></div>
+		</div>
+
+		<main class="mf-login-stage">
+			<section class="mf-login-card" aria-label="路由器管理登录">
+				<header class="mf-login-head">
+					<div class="mf-login-brand">
+						<div class="mf-login-wordmark" title="{{ entityencode(brand_title, true) }} · MaoFan Glass">
+							<span class="mf-login-brand-name">{{ entityencode(brand_title, true) }}</span>
+							<span class="mf-login-pill" aria-hidden="true">
+								<img class="mf-login-cat" src="{{ media }}/cat-logo.svg" alt="">
+							</span>
+						</div>
+						{% if (model): %}
+							<div class="mf-login-model">{{ entityencode(model, true) }}</div>
+						{% endif %}
+					</div>
+					<div id="mf-login-mode" class="mf-mode-switch" role="group" aria-label="深浅模式切换">
+						<button type="button" class="mf-mode-btn" data-mode="light" title="浅色模式" aria-label="浅色模式">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+						</button>
+						<button type="button" class="mf-mode-btn" data-mode="dark" title="深色模式" aria-label="深色模式">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+						</button>
+					</div>
+				</header>
+
+				{% if (fuser): %}
+					<div class="mf-login-error" role="alert">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.5 19.5h19L12 3zM12 9.5v4.5M12 17h.01"></path></svg>
+						<span>{{ _('Invalid username and/or password! Please try again.') }}</span>
+					</div>
+				{% endif %}
+
+				<form class="mf-login-form" method="post" autocomplete="on">
+					<div class="mf-field">
+						<label class="mf-field-label" for="luci_username">{{ _('Username') }}</label>
+						<div class="mf-input-box">
+							<svg class="mf-input-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
+							<input id="luci_username" class="mf-input" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username" placeholder="root" required>
+						</div>
+					</div>
+
+					<div class="mf-field">
+						<label class="mf-field-label" for="luci_password">{{ _('Password') }}</label>
+						<div class="mf-input-box">
+							<svg class="mf-input-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+							<input id="luci_password" class="mf-input" type="password" name="luci_password" autocomplete="current-password" placeholder="请输入管理密码">
+							<button type="button" id="mf-pwd-toggle" class="mf-pwd-toggle" aria-label="显示或隐藏密码" title="显示密码">
+								<svg class="ico-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+								<svg class="ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 3.4 3.4M6.5 6.8C4 8.5 2 12 2 12s3.8 6.5 10 6.5c1.8 0 3.4-.5 4.9-1.2M14.2 5.7C18.5 6.7 22 12 22 12s-1.2 2.1-3.2 3.8"></path></svg>
+							</button>
+						</div>
+					</div>
+
+					<button type="submit" class="mf-login-submit">
+						<span>{{ _('Log in') }}</span>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+					</button>
+				</form>
+			</section>
+		</main>
+
+		<footer class="mf-login-bar">
+			<span class="mf-login-credit">Powered by LuCI · MaoFan Glass</span>
+			<button type="button" id="mf-bg-next" class="mf-bg-btn" title="随机切换背景壁纸">
+				<svg class="mf-bg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M16 16h5v5"></path></svg>
+				<span>换一张</span>
+			</button>
+		</footer>
+
+		<script>
+			(function() {
+				var root = document.documentElement;
+				var body = document.body;
+				var modeWrap = document.getElementById('mf-login-mode');
+				var pwd = document.getElementById('luci_password');
+				var user = document.getElementById('luci_username');
+				var pwdToggle = document.getElementById('mf-pwd-toggle');
+				var bgBtn = document.getElementById('mf-bg-next');
+				var layerA = document.getElementById('mf-photo-a');
+				var layerB = document.getElementById('mf-photo-b');
+
+				function applyMode(dark) {
+					root.setAttribute('data-darkmode', String(dark));
+					if (!modeWrap) return;
+					var lBtn = modeWrap.querySelector('[data-mode="light"]');
+					var dBtn = modeWrap.querySelector('[data-mode="dark"]');
+					if (lBtn) lBtn.classList.toggle('is-active', !dark);
+					if (dBtn) dBtn.classList.toggle('is-active', dark);
+				}
+
+				applyMode(root.getAttribute('data-darkmode') === 'true');
+
+				if (modeWrap) {
+					modeWrap.addEventListener('click', function(ev) {
+						var btn = ev.target.closest('[data-mode]');
+						var nextDark = btn ? btn.getAttribute('data-mode') === 'dark' : root.getAttribute('data-darkmode') !== 'true';
+						applyMode(nextDark);
+						try { localStorage.setItem('maofan-mode', nextDark ? 'dark' : 'light'); } catch (e) {}
+					});
+				}
+
+				if (pwdToggle && pwd) {
+					pwdToggle.addEventListener('click', function() {
+						var show = pwd.type === 'password';
+						pwd.type = show ? 'text' : 'password';
+						pwdToggle.classList.toggle('is-shown', show);
+						pwdToggle.title = show ? '隐藏密码' : '显示密码';
+						pwd.focus();
+					});
+				}
+
+				// Three-layer wallpaper controller (local -> Bing/custom -> 4 ambient gradients)
+				var wallpapers = {{ wallpapers_json }};
+				var GRADIENT_COUNT = 4;
+				var gradIdx = Math.floor(Math.random() * GRADIENT_COUNT);
+				var wpIdx = -1;
+				var activeLayer = 0;
+				var loadingWp = false;
+				var photoFailed = false;
+
+				function setGradient(idx) {
+					gradIdx = ((idx % GRADIENT_COUNT) + GRADIENT_COUNT) % GRADIENT_COUNT;
+					body.setAttribute('data-gradient', String(gradIdx));
+				}
+
+				function showWallpaper(idx) {
+					if (!wallpapers.length || loadingWp) {
+						setGradient(gradIdx + 1);
+						return;
+					}
+					idx = ((idx % wallpapers.length) + wallpapers.length) % wallpapers.length;
+					var item = wallpapers[idx];
+					var tryUrl = function(rawUrl, allowFallback) {
+						var url = rawUrl;
+						if (item.dynamic)
+							url += (url.indexOf('?') === -1 ? '?' : '&') + '_t=' + Date.now();
+
+						loadingWp = true;
+						if (bgBtn) bgBtn.classList.add('is-loading');
+
+						var settled = false;
+						var img = new Image();
+						var onFail = function() {
+							if (settled) return;
+							settled = true;
+							clearTimeout(timer);
+							if (allowFallback && item.fallback && item.fallback !== rawUrl) {
+								tryUrl(item.fallback, false);
+								return;
+							}
+							loadingWp = false;
+							photoFailed = true;
+							if (bgBtn) bgBtn.classList.remove('is-loading');
+							setGradient(gradIdx + 1);
+						};
+						var timer = setTimeout(onFail, allowFallback && item.fallback ? 4500 : 4000);
+
+						img.onload = function() {
+							if (settled) return;
+							settled = true;
+							clearTimeout(timer);
+							loadingWp = false;
+							photoFailed = false;
+							wpIdx = idx;
+							var nextEl = activeLayer === 0 ? layerA : layerB;
+							var prevEl = activeLayer === 0 ? layerB : layerA;
+							activeLayer = 1 - activeLayer;
+							if (nextEl) {
+								nextEl.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+								nextEl.classList.add('is-visible');
+							}
+							if (prevEl) prevEl.classList.remove('is-visible');
+							body.classList.add('has-photo');
+							if (bgBtn) {
+								bgBtn.classList.remove('is-loading');
+								bgBtn.title = item.title ? (item.title + ' · 点击换一张') : '点击换一张壁纸';
+							}
+							try { sessionStorage.setItem('maofan-wp-idx', String(idx)); } catch (e) {}
+						};
+
+						img.onerror = onFail;
+						img.src = url;
+					};
+
+					tryUrl(item.url, true);
+				}
+
+				setGradient(gradIdx);
+				if (wallpapers.length) {
+					var savedIdx = null;
+					try {
+						var rawSaved = sessionStorage.getItem('maofan-wp-idx');
+						if (rawSaved != null && !isNaN(+rawSaved))
+							savedIdx = +rawSaved;
+					} catch (e) {}
+					var initIdx = (savedIdx != null && savedIdx >= 0 && savedIdx < wallpapers.length)
+						? savedIdx
+						: Math.floor(Math.random() * wallpapers.length);
+					showWallpaper(initIdx);
+				}
+
+				if (bgBtn) {
+					bgBtn.addEventListener('click', function() {
+						if (wallpapers.length > 1 && !photoFailed) {
+							var next = (wpIdx + 1) % wallpapers.length;
+							showWallpaper(next);
+						} else if (wallpapers.length === 1 && wallpapers[0].dynamic && !photoFailed) {
+							showWallpaper(0);
+						} else {
+							body.classList.remove('has-photo');
+							if (layerA) layerA.classList.remove('is-visible');
+							if (layerB) layerB.classList.remove('is-visible');
+							setGradient(gradIdx + 1);
+						}
+					});
+				}
+
+				var card = document.querySelector('.mf-login-card');
+				if (card && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					var raf = 0, px = 0, py = 0;
+					var settle = function() {
+						raf = 0;
+						var r = card.getBoundingClientRect();
+						if (!r.width || !r.height) return;
+						var nx = (px - r.left) / r.width, ny = (py - r.top) / r.height;
+						card.style.setProperty('--mf-mx', (Math.max(0, Math.min(1, nx)) * 100) + '%');
+						card.style.setProperty('--mf-my', (Math.max(0, Math.min(1, ny)) * 100) + '%');
+						var cx = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+						var cy = Math.max(-1, Math.min(1, (ny - 0.5) * 2));
+						card.style.setProperty('--mf-ry', (cx * 2.4).toFixed(2) + 'deg');
+						card.style.setProperty('--mf-rx', (-cy * 2.0).toFixed(2) + 'deg');
+					};
+					window.addEventListener('pointermove', function(e) {
+						if (e.pointerType === 'touch') return;
+						px = e.clientX; py = e.clientY;
+						if (!raf) raf = requestAnimationFrame(settle);
+					}, { passive: true });
+					document.addEventListener('pointerleave', function() {
+						card.style.setProperty('--mf-rx', '0deg');
+						card.style.setProperty('--mf-ry', '0deg');
+						card.style.setProperty('--mf-mx', '24%');
+						card.style.setProperty('--mf-my', '0%');
+					});
+				}
+				if (user && !user.value)
+					user.focus();
+				else if (pwd)
+					pwd.focus();
+
+				if (document.location.protocol !== 'https:') {
+					{{ https_ports }}.forEach(function(port) {
+						var url = 'https://' + window.location.hostname + ':' + port + window.location.pathname;
+						var img = new Image();
+						img.onload = function() { window.location = url; };
+						img.src = 'https://' + window.location.hostname + ':' + port + '{{ resource }}/icons/loading.svg?' + Math.random();
+						setTimeout(function() { img.src = ''; }, 5000);
+					});
+				}
+			})();
+		</script>
+	</body>
+	{% else %}
+	<body class="mf-lamp-body" data-fuser="{% if (fuser): %}1{% else %}0{% endif %}">
+		<div class="room" aria-hidden="true">
+			<div class="ambient"></div>
+			<div class="stars" id="stars"></div>
+		</div>
+
+		<div class="side-brand" aria-hidden="true">灯 / OPENWRT LAMP LOGIN <em>no.002</em></div>
+
+		<main class="stage">
+			<section class="lamp-area" aria-label="台灯开关">
+				<div class="lamp-halo"></div>
+				<svg id="lampSvg" class="lamp-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="悬挂的台灯">
+					<defs>
+						<linearGradient id="coneGrad" x1="0.5" y1="0" x2="0.5" y2="1">
+							<stop offset="0%" stop-color="hsl(var(--hue) 95% 72%)" stop-opacity="0.48"/>
+							<stop offset="55%" stop-color="hsl(var(--hue) 92% 65%)" stop-opacity="0.16"/>
+							<stop offset="100%" stop-color="hsl(var(--hue) 90% 62%)" stop-opacity="0"/>
+						</linearGradient>
+						<radialGradient id="bulbHalo" cx="0.5" cy="0.35" r="0.55">
+							<stop offset="0%" stop-color="hsl(var(--hue) 95% 78%)" stop-opacity="0.9"/>
+							<stop offset="42%" stop-color="hsl(var(--hue) 92% 66%)" stop-opacity="0.26"/>
+							<stop offset="100%" stop-color="hsl(var(--hue) 92% 62%)" stop-opacity="0"/>
+						</radialGradient>
+						<radialGradient id="floorPool" cx="0.5" cy="0.5" r="0.5">
+							<stop offset="0%" stop-color="hsl(var(--hue) 92% 70%)" stop-opacity="0.52"/>
+							<stop offset="52%" stop-color="hsl(var(--hue) 92% 60%)" stop-opacity="0.16"/>
+							<stop offset="100%" stop-color="hsl(var(--hue) 90% 58%)" stop-opacity="0"/>
+						</radialGradient>
+						<filter id="coneBlur" x="-25%" y="-10%" width="150%" height="130%">
+							<feGaussianBlur stdDeviation="12"/>
+						</filter>
+						<filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+							<feGaussianBlur stdDeviation="10"/>
+						</filter>
+					</defs>
+
+					<g class="lamp-swing" id="lampSwing">
+						<line class="rail" x1="18" y1="28" x2="342" y2="28"/>
+						<rect class="base-fill" x="164" y="22" width="32" height="13" rx="3"/>
+						<line class="stem" x1="180" y1="35" x2="180" y2="82"/>
+						<line class="stem-edge" x1="177" y1="37" x2="177" y2="78"/>
+
+						<g class="lamp-light" aria-hidden="true">
+							<ellipse cx="180" cy="226" rx="120" ry="92" fill="url(#bulbHalo)" filter="url(#softGlow)"/>
+							<path d="M114 206 L246 206 L316 438 Q180 470 44 438 Z" fill="url(#coneGrad)" filter="url(#coneBlur)"/>
+							<ellipse cx="180" cy="444" rx="128" ry="19" fill="url(#floorPool)" filter="url(#coneBlur)"/>
+						</g>
+
+						<path class="shade" d="M96 86 Q180 66 264 86 L248 204 Q180 224 112 204 Z"/>
+						<path class="shade-shine" d="M108 90 Q180 72 252 90 Q180 84 108 90 Z"/>
+						<ellipse class="shade-rim" cx="180" cy="205" rx="68" ry="11"/>
+						<circle class="bulb" cx="180" cy="207" r="6.5" filter="url(#softGlow)"/>
+
+						<g class="lamp-face" id="lampFace" aria-hidden="true">
+							<g class="eye" style="transform-origin: 154px 142px">
+								<circle class="eye-white" cx="154" cy="142" r="10.5"/>
+								<circle class="pupil" id="pupilL" cx="154" cy="142" r="4.8"/>
+							</g>
+							<g class="eye" style="transform-origin: 206px 142px">
+								<circle class="eye-white" cx="206" cy="142" r="10.5"/>
+								<circle class="pupil" id="pupilR" cx="206" cy="142" r="4.8"/>
+							</g>
+							<path class="mouth mouth-normal" d="M166 167 Q180 179 194 167"/>
+							<path class="mouth mouth-sad" d="M166 176 Q180 164 194 176"/>
+							<path class="mouth mouth-happy" d="M163 166 Q180 186 197 166"/>
+						</g>
+
+						<path id="cordPath" class="cord" d="M250 204 C 246 246, 230 286, 230 320"/>
+						<g id="knobGroup" class="knob-group" tabindex="0" role="button" aria-label="往下拉灯绳开灯">
+							<circle class="knob-ring" cx="230" cy="320" r="15"/>
+							<circle class="knob-core" cx="230" cy="320" r="9.5"/>
+							<circle class="knob-dot" cx="226.5" cy="316.5" r="2.2"/>
+						</g>
+						<text id="cordHint" class="cord-hint" x="230" y="354" text-anchor="middle">往下拉 ↓</text>
+					</g>
+				</svg>
+			</section>
+
+			<section class="login-card" id="loginCard" aria-label="路由器管理登录">
+				<div class="card-inner">
+					<header class="card-head">
+						<div class="brand">
+							<div class="wordmark">
+								<span>{{ entityencode(brand_title, true) }}</span>
+								<span class="brand-mark" aria-hidden="true">
+									<svg viewBox="0 0 32 32" fill="none">
+										<circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.2"/>
+										<ellipse cx="16" cy="16" rx="14" ry="5.5" transform="rotate(-28 16 16)" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+										<circle cx="25.5" cy="7.2" r="2.4" fill="currentColor"/>
+									</svg>
+								</span>
+							</div>
+							<div class="model">{% if (model): %}{{ entityencode(model, true) }} · {% endif %}LuCI</div>
+						</div>
+						<div class="lamp-status">
+							<span class="dot"></span>
+							<span id="lampStatusText">灯已熄灭</span>
+						</div>
+					</header>
+
+					<div class="alert{% if (fuser): %} is-show{% endif %}" id="loginError" role="alert">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 19.5h19L12 3Z"/><path d="M12 9.5v4.6"/><path d="M12 17.2h.01"/></svg>
+						<span>{% if (fuser): %}{{ _('Invalid username and/or password! Please try again.') }}{% endif %}</span>
+					</div>
+
+					<form id="loginForm" method="post" autocomplete="on">
+						<div class="field">
+							<label class="field-label" for="luci_username">{{ _('Username') }}</label>
+							<div class="control" id="userControl">
+								<svg class="field-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.7-3.4 3.6-5.3 7.5-5.3s6.8 1.9 7.5 5.3"/></svg>
+								<input id="luci_username" name="luci_username" type="text" value="{{ entityencode(duser, true) }}" autocomplete="username" placeholder="root" spellcheck="false" required disabled>
+							</div>
+						</div>
+
+						<div class="field">
+							<label class="field-label" for="luci_password">{{ _('Password') }}</label>
+							<div class="control" id="passControl">
+								<svg class="field-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+								<input id="luci_password" name="luci_password" type="password" autocomplete="current-password" placeholder="请输入管理密码" required disabled>
+								<button type="button" class="eye-btn" id="eyeBtn" aria-label="显示密码" aria-pressed="false" disabled>
+									<svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+								</button>
+							</div>
+						</div>
+
+						<button type="submit" class="login-btn" id="loginBtn" disabled>
+							<span class="btn-label">
+								<span class="spinner" aria-hidden="true"></span>
+								<span id="loginBtnText">{{ _('Log in') }}</span>
+								<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m13 6 6 6-6 6"/></svg>
+							</span>
+						</button>
+					</form>
+				</div>
+
+				<div class="card-off" id="cardOff">
+					<div class="off-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c2.9 4 5 6.7 5 9.3a5 5 0 0 1-10 0c0-2.6 2.1-5.3 5-9.3Z"/><path d="M9.8 13.2a2.6 2.6 0 0 0 2.2 2.3"/></svg>
+					</div>
+					<div class="off-title">好黑，什么都看不清</div>
+					<p class="off-sub">拉一下灯绳，灯亮了才能登录<br>也可以按 <span class="off-key">L</span> 开关灯</p>
+				</div>
+			</section>
+		</main>
+
+		<footer class="bar">
+			<span class="bar-power">Powered by LuCI · MaoFan Glass</span>
+			<span>拉一下灯绳或按 <span class="hint-key">L</span> 开关灯</span>
+		</footer>
+
+		<script src="{{ media }}/login-lamp.js?v=2.6.2"></script>
+		<script>
+			(function() {
+				if (document.location.protocol !== 'https:') {
+					{{ https_ports }}.forEach(function(port) {
+						var url = 'https://' + window.location.hostname + ':' + port + window.location.pathname;
+						var img = new Image();
+						img.onload = function() { window.location = url; };
+						img.src = 'https://' + window.location.hostname + ':' + port + '{{ resource }}/icons/loading.svg?' + Math.random();
+						setTimeout(function() { img.src = ''; }, 5000);
+					});
+				}
+			})();
+		</script></body>
+	{% endif %}
+</html>
