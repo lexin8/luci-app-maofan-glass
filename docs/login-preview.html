@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MaoFan Glass · 登录页预览</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#070a10;color:#eef3fb;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.lp-frame{flex:1;width:100%;border:0;background:#070a10;display:block}
+.lp-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px max(9px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1);background:rgba(9,13,21,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.lp-tabs{display:flex;gap:4px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
+.lp-tabs button{appearance:none;border:0;background:transparent;color:#93a0b3;font:inherit;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease}
+.lp-tabs button.is-active{background:linear-gradient(135deg,#4f7cff,#6a9bff);color:#fff;box-shadow:0 4px 12px rgba(79,124,255,.35)}
+.lp-link{color:#93a0b3;text-decoration:none;font-size:12px;padding:7px 4px;white-space:nowrap}
+.lp-link:hover{color:#fff}
+@media (max-width:360px){.lp-tabs button{padding:7px 10px;font-size:12px}.lp-link{font-size:11px}}
+</style>
+</head>
+<body>
+<iframe id="lpFrame" class="lp-frame" title="MaoFan Glass 登录页预览" src="login-preview-lamp.html"></iframe>
+<footer class="lp-bar">
+	<div class="lp-tabs" role="tablist" aria-label="登录页面风格">
+		<button type="button" role="tab" data-style="lamp" class="is-active" aria-selected="true">台灯登录</button>
+		<button type="button" role="tab" data-style="glass" aria-selected="false" title="GHN UI 风格液态玻璃">液态玻璃登录</button>
+	</div>
+	<a class="lp-link" href="preview.html">仪表盘预览</a>
+</footer>
+<script>
+(function(){
+	var map = { lamp: 'login-preview-lamp.html', glass: 'login-preview-glass.html' };
+	var frame = document.getElementById('lpFrame');
+	var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-style]'));
+	function setStyle(style, push) {
+		if (!map[style]) style = 'lamp';
+		buttons.forEach(function(btn) {
+			var active = btn.getAttribute('data-style') === style;
+			btn.classList.toggle('is-active', active);
+			btn.setAttribute('aria-selected', active ? 'true' : 'false');
+		});
+		if (!frame.src.endsWith(map[style])) frame.src = map[style];
+		if (push) {
+			try { history.replaceState(null, '', '#' + style); } catch (e) {}
+		}
+	}
+	buttons.forEach(function(btn) {
+		btn.addEventListener('click', function(){
+			setStyle(btn.getAttribute('data-style'), true);
+		});
+	});
+	var initial = (location.hash || '').replace('#', '');
+	if (initial === 'glass' || initial === 'lamp') setStyle(initial, false);
+})();
+</script>
+</body>
+</html>

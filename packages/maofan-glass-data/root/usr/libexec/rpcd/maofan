@@ -1,0 +1,39 @@
+#!/bin/sh
+case "$1" in
+ list) echo '{"snapshot":{"history":true},"url_history":{"mac":""},"url_summary":{},"connections":{"ip":"","proto":"","state":"","q":"","limit":200,"group_by":"","scope":"","weight":"","view":""},"device_save":{"mac":"","name":"","icon":"","access":""},"static_ip_get":{"mac":""},"static_ip_save":{"mac":"","action":"","ip":"","name":"","gateway_mode":"","dns_mode":"","dns":""},"settings_save":{"wan":"","nav_layout":"","temp_layout":"","brand_title":"","login_style":"lamp","wallpaper_mode":"","wallpaper_url":"","dashboard_bg_mode":"","update_check":true,"quick_items":[]},"dashboard_bg_upload":{"data":"","action":"upload"},"config_export":{},"config_import":{"payload":""},"upgrade_start":{"use_mirror":true,"target":""},"upgrade_status":{},"nat_start":{},"latency_get":{},"latency_save":{"domains":""},"latency_probe":{"force":false},"device_limit_get":{"mac":""},"device_limit_save":{"mac":"","ip":"","down_kbps":0,"up_kbps":0},"offline_clear":{"macs":[]},"behavior_get":{},"behavior_save":{"enabled":false,"rules":[]},"speedtest_get":{},"speedtest_start":{"trigger":""},"speedtest_config":{"interval":0},"speedtest_clear":{},"alerts_dismiss":{"ids":[],"all":false},"wan_redial":{"names":[]}}' ;;
+ call)
+  case "$2" in
+   snapshot) exec ucode /usr/share/maofan/snapshot.uc ;;
+   url_history) exec ucode /usr/share/maofan/url_history.uc ;;
+   url_summary) exec ucode /usr/share/maofan/url_summary.uc ;;
+   connections) exec ucode /usr/share/maofan/connections.uc ;;
+   device_save) exec ucode /usr/share/maofan/device_save.uc ;;
+   static_ip_get) exec ucode /usr/share/maofan/static_ip.uc get ;;
+   static_ip_save) exec ucode /usr/share/maofan/static_ip.uc save ;;
+   latency_get) exec ucode /usr/share/maofan/latency.uc get ;;
+   latency_save) exec ucode /usr/share/maofan/latency.uc save ;;
+   latency_probe) exec ucode /usr/share/maofan/latency.uc probe ;;
+   device_limit_get) exec ucode /usr/share/maofan/device_limit.uc get ;;
+   device_limit_save) exec ucode /usr/share/maofan/device_limit.uc save ;;
+   offline_clear) exec ucode /usr/share/maofan/offline_clear.uc ;;
+   behavior_get) exec ucode /usr/share/maofan/behavior.uc get ;;
+   behavior_save) exec ucode /usr/share/maofan/behavior.uc save ;;
+   speedtest_get) exec ucode /usr/share/maofan/speedtest.uc get ;;
+   speedtest_start) exec ucode /usr/share/maofan/speedtest.uc start ;;
+   speedtest_config) exec ucode /usr/share/maofan/speedtest.uc config ;;
+   speedtest_clear) exec ucode /usr/share/maofan/speedtest.uc clear ;;
+   alerts_dismiss) exec ucode /usr/share/maofan/alerts.uc dismiss ;;
+   wan_redial) exec ucode /usr/share/maofan/wan_redial.uc ;;
+   settings_save) exec ucode /usr/share/maofan/settings_save.uc ;;
+   dashboard_bg_upload) exec ucode /usr/share/maofan/dashboard_bg.uc ;;
+   config_export) exec ucode /usr/share/maofan/config_backup.uc export ;;
+   config_import) exec ucode /usr/share/maofan/config_backup.uc import ;;
+   upgrade_start) exec ucode /usr/share/maofan/upgrade.uc start ;;
+   upgrade_status) exec ucode /usr/share/maofan/upgrade.uc status ;;
+   nat_start)
+    if mkdir /tmp/maofan-nat.lock 2>/dev/null; then
+      ( trap 'rmdir /tmp/maofan-nat.lock 2>/dev/null' EXIT; /usr/libexec/maofan-run nat > /tmp/maofan-nat.log 2>&1 ) </dev/null >/dev/null 2>&1 &
+      echo '{"started":true}'
+    else echo '{"started":false,"reason":"检测正在进行"}'; fi ;;
+  esac ;;
+esac

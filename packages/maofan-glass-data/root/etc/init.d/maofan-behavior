@@ -1,0 +1,27 @@
+#!/bin/sh /etc/rc.common
+
+START=96
+STOP=10
+USE_PROCD=0
+
+apply_behavior() {
+	[ -x /usr/bin/ucode ] || return 0
+	[ -f /usr/share/maofan/behavior.uc ] || return 0
+	/usr/bin/ucode /usr/share/maofan/behavior.uc apply >/dev/null 2>&1
+}
+
+start() {
+	apply_behavior
+}
+
+boot() {
+	apply_behavior
+}
+
+reload() {
+	apply_behavior
+}
+
+stop() {
+	:
+}

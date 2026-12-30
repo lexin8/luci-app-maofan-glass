@@ -1,0 +1,15 @@
+{
+	"luci-theme-maofan-glass": {
+		"description": "Read MaoFan Glass dashboard and connection telemetry",
+		"read": {
+			"ubus": {
+				"maofan": [ "snapshot", "connections", "url_history", "url_summary", "static_ip_get", "upgrade_status", "config_export", "latency_get", "device_limit_get", "behavior_get", "speedtest_get" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"maofan": [ "device_save", "static_ip_save", "settings_save", "dashboard_bg_upload", "upgrade_start", "config_import", "alerts_dismiss", "wan_redial", "nat_start", "latency_save", "latency_probe", "device_limit_save", "offline_clear", "behavior_save", "speedtest_start", "speedtest_config", "speedtest_clear" ]
+			}
+		}
+	}
+}

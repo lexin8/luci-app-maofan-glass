@@ -1,0 +1,21 @@
+		{% if (!blank_page): %}
+		</div>
+		<footer>
+			<span>
+				<span class="mf-footer-prefix">Powered by </span><a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer" title="{{ version.luciname }} ({{ version.luciversion }})">LuCI</a>
+				<span class="mf-footer-sep">/</span>
+				<a class="mf-footer-dist" href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %}<span class="mf-footer-rev"> ({{ version.distrevision }})</span>{% endif %}</a>
+				<span class="mf-footer-sep">/</span>
+				<a class="mf-footer-theme" href="https://github.com/lexin8/luci-theme-maofan-glass/releases" target="_blank" rel="noreferrer" title="查看 MaoFan Glass 主题 GitHub 发布页">MaoFan Glass 2.7.0</a>
+				{% if (lua_active): %}
+					<span class="mf-footer-lua"> / {{ _('Lua compatibility mode active') }}</span>
+				{% endif %}
+			</span>
+			<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
+		</footer>
+		<script src="{{ media }}/theme.js?v=2.7.0-1"></script>
+		<script>if (window.L && L.env && String(L.env.resource_version || '').indexOf('-maofan-glass-') === -1) L.env.resource_version = (L.env.resource_version || '') + '-maofan-glass-2.7.0';</script>
+		<script>L.require('menu-maofan')</script>
+		{% endif %}
+	</body>
+</html>
