@@ -7261,6 +7261,7 @@ function mount(root, api) {
 			'主机名：' + id.hostname,
 			'品牌：' + id.brand.name,
 			'型号：' + (id.modelKnown ? id.model : id.type + '（未识别具体型号）'),
+			id.modelCode ? ('设备代码：' + id.modelCode) : '',
 			'系统：' + id.os,
 			'类型：' + id.type,
 			id.userLabel ? ('用户标签：' + id.userLabel) : '',

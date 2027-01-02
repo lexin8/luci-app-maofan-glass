@@ -3275,7 +3275,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 
 		if (id) {
 			setText(sysBrandVal, id.brand.name);
-			setText(sysModelVal, id.modelKnown ? id.model : (id.model || id.type));
+			setText(sysModelVal, id.modelKnown ? (id.model + (id.modelCode ? '（' + id.modelCode + '）' : '')) : (id.model || id.type));
 			setText(sysOsVal, id.os || '系统未知');
 			setText(sysTypeVal, id.type || '—');
 			setText(sysHostVal, id.hostname && id.hostname !== '—' ? id.hostname : (c.hostname || '—'));
